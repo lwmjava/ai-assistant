@@ -46,7 +46,7 @@
 
 ## 开发环境搭建
 
-以下为外部贡献者的通用环境示例。本项目当前 Windows 工作区的 AI 验证须使用 `AGENTS.md` 第10节指定的 conda `ai-assistant` 环境，不使用 PATH 上的 base 解释器。依赖与启动配置以 README 和实际依赖声明为准。
+以下为外部贡献者的通用环境示例。请使用已安装项目依赖的 Python 解释器。依赖与启动配置以 README 和实际依赖声明为准。
 
 
 ```bash
@@ -84,7 +84,7 @@ npm run dev
 4. 按规范提交代码并推送到你的 Fork；
 5. 向 `lwmjava/ai-assistant` 的 `develop` 分支发起 **Pull Request**。
 
-单任务先集成到 `develop`；项目全部任务完成且经用户最终验收后才将 `develop` 合入 `main`。分支、授权与合并要求以 [AGENTS.md 第5节](AGENTS.md#5-修改范围) 为准。
+单任务先集成到 `develop`；发布前再将 `develop` 合入 `main`。分支与合并要求以 [AGENTS.md 第5节](AGENTS.md#5-修改范围) 为准。
 
 ## 代码规范
 
@@ -132,7 +132,7 @@ fix(auth): 修复多租户场景下 token 刷新失败的问题
    git rebase upstream/develop
    ```
    如提示 `upstream` 不存在，请先执行 `git remote add upstream https://github.com/lwmjava/ai-assistant.git`；
-4. 验证与合并门禁统一执行 [AGENTS.md 第10节](AGENTS.md#10-测试与-evaluation)，检查结果须绑定最终候选；
+4. 验证与合并门禁统一执行 [AGENTS.md 第10节](AGENTS.md#10-测试与-evaluation)；
 5. 维护者会在合理时间内进行 Review，请按评审意见迭代修改。
 
 ## 版本发布

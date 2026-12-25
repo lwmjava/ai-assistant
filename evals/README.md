@@ -66,7 +66,7 @@ python scripts/run_agent_chain_eval.py --mode official
 
 ### Observed Regression：agt003-empty-action-v1（2026-10-13）
 
-`tests/test_empty_action_reply.py` 保存 17 项确定性空行动失败用例：同步/流式、短路/文本兼容、空串/空白、Skill 注入、预算收尾、工具结果保留、正常无工具及结构化错误兼容。包括隔离 SQLite checkpoint 的新会话回读，失败必须保存为 error。使用脚本化 LLM 和记录工具，无真实模型、网络或沙箱执行。对应最终专项组合 240 passed / exit 0，命令与红绿记录见 `docs/plans/implementation_agt_003.md`。该版本仅证明失败处理链路，不改变冻结的 agent-chain-v0.1 数据、指标或阈值，不代表真实模型质量提升。
+`tests/test_empty_action_reply.py` 保存 17 项确定性空行动失败用例：同步/流式、短路/文本兼容、空串/空白、Skill 注入、预算收尾、工具结果保留、正常无工具及结构化错误兼容。包括隔离 SQLite checkpoint 的新会话回读，失败必须保存为 error。使用脚本化 LLM 和记录工具，无真实模型、网络或沙箱执行。对应专项见 `tests/test_empty_action_reply.py`。该版本仅证明失败处理链路，不改变冻结的 agent-chain-v0.1 数据、指标或阈值，不代表真实模型质量提升。
 
 ### 输入修复：agent-chain 0.1.1（2026-10-13）
 
@@ -95,4 +95,4 @@ python scripts/run_agent_chain_eval.py --mode official
 
 确定性回归覆盖完整/短路共享提示、默认结构化完整run/stream实际记录工具实参、无sandbox/预算耗尽、历史未改与输出前缀拒绝。代码保持提示传播不等于模型质量通过，模型质量仅由新鲜official评测。原四阈值0.9/1.0/1.0/1.0不变，旧失败报告保留。修后第1轮报告agent-chain-v0.1-official-confirmed-code-r1-20261014.json四指标1.0，独立gate0；四类新鲜派生故障探针仅证明拦截机制，无额外模型请求。用户最多三轮授权，第1轮已通过，不执行第2/3轮。
 
-实际命令及红绿/Windows编码问题、输入/Prompt指纹、范围外生产限制见docs/plans/implementation_agt_003.md与docs/reviews/confirmed_code_rounds_20261014.json。模型登记prompt-model-v4仅登记源码/默认配置，非生产启用。
+确定性回归见 `tests/eval/`。模型登记 prompt-model-v4 仅登记源码/默认配置，非生产启用。

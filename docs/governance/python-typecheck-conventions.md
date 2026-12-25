@@ -2,7 +2,7 @@
 
 > 由 `AGENTS.md` 第10节按需引用；修改 SQLModel 查询、注解、可选导入、Alembic head 或子进程错误处理时适用。
 
-2026-09-29 对 `mypy app/rag/access.py app/rag/import_jobs.py app/rag/service.py` 的复盘见 `docs/reviews/2026-09-29-mypy类型错误复盘.md`。当时 40 条报错、退出码 1。编写或修改 SQLModel 查询、注解和子进程错误处理时遵守：
+编写或修改 SQLModel 查询、注解和子进程错误处理时遵守：
 
 - 条件、排序、连接使用 `sqlmodel.col`。`is_current`、`deleted_at`、`updated_at`、`created_at`、`id` 的注解是 Python 类型，查询里仍要包 `col()` 再调用 `.is_()`、`.asc()`、`.desc()` 或做 `==` / `<`。新增调用同时补上 `col` 的 import。
 - `Session.exec` 只用于 `select`。`delete` 与 `update` 使用 `session.execute`。行数用 `getattr(result, "rowcount", 0)`。不用错误码对不上的 `type: ignore` 去压 `exec(delete(...))`。当前配置 `warn_unused_ignores = false`，忽略是否生效以命令输出里的错误码为准。

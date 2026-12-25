@@ -192,7 +192,7 @@ def process_exists(pid: object) -> bool | None:
 
 def input_snapshot(root: Path, scopes: list[str]) -> dict[str, str]:
     root = root.resolve()
-    common = ["scripts", ".github/workflows", "docs/ai-prompts"]
+    common = ["scripts", ".github/workflows"]
     paths = set(root.glob("requirements*.txt")) | {root / "pyproject.toml"}
     directories = list(common)
     if "backend" in scopes:

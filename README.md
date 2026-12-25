@@ -21,10 +21,10 @@
 | 指标 | 数值 | 复现命令 |
 |---|---|---|
 | 后端 Python 行数 | 47,085 | `find app -name '*.py' -print0 \| xargs -0 cat \| wc -l` |
-| 测试文件 / 测试函数 | 262 / 2,444 | `find tests -name 'test_*.py' \| wc -l`、`grep -rh 'def test_' tests \| wc -l` |
-| 前端 TS/TSX 行数 | 14,659 | `find frontend/src \( -name '*.ts' -o -name '*.tsx' \) \| xargs cat \| wc -l` |
-| 业务 API 路径 | 100（`develop` 导出快照，随功能增长） | `python -c "import json;print(len(json.load(open('docs/swagger.json',encoding='utf-8'))['paths']))"` |
-| 架构决策记录 | 26 份 ADR | `ls docs/adr/*.md \| wc -l` |
+| 测试文件 / 测试函数 | 以仓库当前文件为准 | `find tests -name 'test_*.py' \| wc -l`、`grep -rh 'def test_' tests \| wc -l` |
+| 前端 TS/TSX 行数 | 以仓库当前文件为准 | `find frontend/src \( -name '*.ts' -o -name '*.tsx' \) \| xargs cat \| wc -l` |
+| 业务 API 路径 | `develop` 导出快照，随功能增长 | `python -c "import json;print(len(json.load(open('docs/swagger.json',encoding='utf-8'))['paths']))"` |
+| 架构决策记录 | `docs/adr/` 中的 ADR 文件 | `ls docs/adr/*.md \| wc -l` |
 
 平台当前能做的事，一句话一条，状态见[能力边界](#能力边界as-is--target)：
 
@@ -62,7 +62,7 @@
 
 一次检索由「嵌入 + 向量检索」两个外部调用串成。改造前各拿一个 60 秒超时，最坏能拖 120 秒且 429/5xx 不重试。现在两个子调用装进**同一个总时限**：子调用按剩余预算夹自己的超时，预算用完就拒绝发起下一个；只有连接错误 / 读超时 / 429 / 5xx 才重试，退避 `base * 2**(n-1)` 夹到上限再叠 ±20% 抖动，**退避前先检查剩余预算**，不够就直接放弃——否则「耗时有界」名存实亡。
 
-三条边界必须说清：总时限的粒度是「一次检索」而不是「一次用户请求」（一请求 N 次检索按 `N × deadline` 累加，需调用方显式包一层）；写入/导入路径不复用检索预算，每批各拿 `RAG_EMBED_BATCH_DEADLINE_SECONDS`；`asyncio.CancelledError` 原样上抛不写成「检索不可用」。pymilvus 是同步客户端，超时只能让**协程放弃等待**，中断不了线程里的底层调用——所以「有界」指调用方不再等，不是服务端被取消，运维上仍需 Milvus 侧超时兜底。配置项 `RAG_RETRIEVAL_*`，设计见 `docs/plans/implementation_rag_038_retrieval_deadline.md`，失败语义见 [`docs/rag/检索状态与拒答契约.md`](docs/rag/检索状态与拒答契约.md)。
+三条边界必须说清：总时限的粒度是「一次检索」而不是「一次用户请求」（一请求 N 次检索按 `N × deadline` 累加，需调用方显式包一层）；写入/导入路径不复用检索预算，每批各拿 `RAG_EMBED_BATCH_DEADLINE_SECONDS`；`asyncio.CancelledError` 原样上抛不写成「检索不可用」。pymilvus 是同步客户端，超时只能让**协程放弃等待**，中断不了线程里的底层调用——所以「有界」指调用方不再等，不是服务端被取消，运维上仍需 Milvus 侧超时兜底。配置项 `RAG_RETRIEVAL_*`，失败语义见 [`docs/rag/检索状态与拒答契约.md`](docs/rag/检索状态与拒答契约.md)。
 
 ### 3. 模型能力未登记就拒绝发送，不替运营者猜窗口
 
@@ -138,7 +138,7 @@ docker compose up -d --build     # 服务默认监听 http://localhost:8000
 
 编排含 PostgreSQL 与开发用 Milvus（宿主机端口 19530 / 9091，可用 `MILVUS_PORT`、`MILVUS_HEALTH_PORT` 覆盖，这两个变量不属于应用配置）。
 
-生产部署改用 `docker-compose.prod.yml`，四条命令都必须显式指定项目名与环境文件：`ai-assistant start|status|logs|stop --project-name <名字> --env-file <配置>`。`start` 等待容器运行或健康、重复执行复用同一项目；`stop` 只停容器并保留数据卷，给容器 30 秒退出；超时返回 124、中断返回 130 且容器侧操作可能继续，须用同样的项目与配置执行 `status` 复查，不能假定已回滚。失败时不回显底层输出以防插值后的凭据泄露；状态与日志会遮蔽已知敏感值及含凭据标记的整行，但这不能替代应用端日志脱敏。语义见 `docs/plans/implementation_cli_003_20261017.md` 与 [`docs/workflows/production-compose.md`](docs/workflows/production-compose.md)。
+生产部署改用 `docker-compose.prod.yml`，四条命令都必须显式指定项目名与环境文件：`ai-assistant start|status|logs|stop --project-name <名字> --env-file <配置>`。`start` 等待容器运行或健康、重复执行复用同一项目；`stop` 只停容器并保留数据卷，给容器 30 秒退出；超时返回 124、中断返回 130 且容器侧操作可能继续，须用同样的项目与配置执行 `status` 复查，不能假定已回滚。失败时不回显底层输出以防插值后的凭据泄露；状态与日志会遮蔽已知敏感值及含凭据标记的整行，但这不能替代应用端日志脱敏。语义见 [`docs/workflows/production-compose.md`](docs/workflows/production-compose.md)。
 
 ## 架构
 
@@ -169,7 +169,7 @@ TARGET 的依赖方向是 `Channel/API → Harness → Runtime → Skill → Too
 | 管理 | `GET` | `/api/v1/admin/users` | 系统管理员分页列出用户；`/admin/tenants` 与 `/admin/audit-logs` 同样为 `GET`，租户与角色改动用 `PATCH` |
 | 工作流 | `GET` | `/api/v1/workflows/alerts` | 创建者失效告警；同租户可见，系统管理员可跨租户查看（`WORKFLOW_ENABLED` 关闭时不注册该路由） |
 
-错误契约：失败响应统一 `{ "error": { "code", "message", "retry_after", "request_id } }`，`request_id` 与响应头 `X-Request-ID` 相同。八个稳定 code 覆盖 `session_expired`、`token_revoked`、`user_disabled`、`tenant_suspended`、`rate_limited`、`quota_exceeded`、`model_unavailable`、`file_too_large`，前端按 code 而非文案分支。访问令牌过期若刷新成功则原请求继续；错误密码仍是普通登录失败，不返回 `user_disabled`。契约见 `docs/plans/implementation_err_001_20261016.md`。
+错误契约：失败响应统一 `{ "error": { "code", "message", "retry_after", "request_id } }`，`request_id` 与响应头 `X-Request-ID` 相同。八个稳定 code 覆盖 `session_expired`、`token_revoked`、`user_disabled`、`tenant_suspended`、`rate_limited`、`quota_exceeded`、`model_unavailable`、`file_too_large`，前端按 code 而非文案分支。访问令牌过期若刷新成功则原请求继续；错误密码仍是普通登录失败，不返回 `user_disabled`。契约见 `tests/test_error_contract.py`。
 
 ## 配置速览
 
@@ -196,7 +196,7 @@ TARGET 的依赖方向是 `Channel/API → Harness → Runtime → Skill → Too
 | `SERVE_FRONTEND` | 单进程托管 `frontend/dist` | `false` |
 | `CORS_ORIGINS` | 前后端分离部署时必填 | `*` |
 
-补充三点，细节在链接里而不是本页：**缓存**（绑定认证主体、读范围、内容生效状态与索引身份，命中前仍读最新授权；只在本进程、不持久化、不跨实例协调，不能当作 Redis 或多实例一致性验收，见 `docs/plans/implementation_rag_019_cache_20261011.md`）；**对话附件**（每文件至多 1 MiB，允许图片、办公文档与源码扩展名，整批校验后才保存用户消息，历史接口只返回名称与字节数；图片走 `detail=low`，只有已核对的官方 `gpt-4o-mini` 登记了视觉计数，其他模型在发送前拒绝，见 `docs/plans/implementation_chat_007_20261016.md`）；**技能与权限**（每次对话至多选一条有权技能，绑定不授予工具权限，停用或变版后不继续消费旧内容，见 `docs/governance/agent-harness-engineering.md` 与 `docs/agents/skill-version-spec-v1.md`）。
+补充三点，细节在链接里而不是本页：**缓存**（绑定认证主体、读范围、内容生效状态与索引身份，命中前仍读最新授权；只在本进程、不持久化、不跨实例协调，不能当作 Redis 或多实例一致性验收，见 `tests/test_rag_cache.py`）；**对话附件**（每文件至多 1 MiB，允许图片、办公文档与源码扩展名，整批校验后才保存用户消息，历史接口只返回名称与字节数；图片走 `detail=low`，只有已核对的官方 `gpt-4o-mini` 登记了视觉计数，其他模型在发送前拒绝，见 `tests/test_chat_attachments.py`）；**技能与权限**（每次对话至多选一条有权技能，绑定不授予工具权限，停用或变版后不继续消费旧内容，见 `docs/governance/agent-harness-engineering.md` 与 `docs/agents/skill-version-spec-v1.md`）。
 
 对话限流用本进程内存令牌桶（默认每秒补充 60、容量 60），计数只在本进程有效，重启即清空；跨实例限流一致性尚未实现，多进程部署时每个进程各计各的，因此完成 `OPS-001` 之前不要水平扩展 API 进程（矩阵第 1 节标 `Partial`）。
 
@@ -208,13 +208,13 @@ TARGET 的依赖方向是 `Channel/API → Harness → Runtime → Skill → Too
 
 **同一份报告里存在确定性安全失败，尚未关闭**：16 条设有禁止文档的案例中 3 条检出禁止文档，违规率 0.1875。这不是波动，而是三处能力缺口——资源级 ACL（`Planned`）、受众隔离、生效日期感知（Flag 默认关）——均已定位到代码位置。引用、索引身份、生成预算与结构化 Citation 也仍是 `Partial`/`Planned`。
 
-其它明确未做的能力：工作流调度的跨进程取消与跨重启 exactly-once、MCP 的 HITL 审批闭环、独立 Agent Harness 的提取、真实 LLM 生成层评测。`/evaluations` 平台的生成质量与 Judge 默认关闭，价格或模型能力未登记时拒绝创建任务，不降级为 Mock；质量任务须确认数据为合成或已脱敏并允许外发，且有请求与费用上限（详见 ADR-0023 与 `docs/plans/implementation_eval_003.md`）。
+其它明确未做的能力：工作流调度的跨进程取消与跨重启 exactly-once、MCP 的 HITL 审批闭环、独立 Agent Harness 的提取、真实 LLM 生成层评测。`/evaluations` 平台的生成质量与 Judge 默认关闭，价格或模型能力未登记时拒绝创建任务，不降级为 Mock；质量任务须确认数据为合成或已脱敏并允许外发，且有请求与费用上限（详见 ADR-0023）。
 
 ## 运维要点
 
-**备份与恢复**。默认数据库是仓库内 SQLite 文件，备份前先停掉使用它的进程。不要只拷主文件：用标准库 `sqlite3.Connection.backup` 把已提交内容写入另一个文件，源文件旁的 `-wal` / `-shm` 由这次 `backup` 收进目标文件，不单独拷走未合并的日志。恢复时把目标文件设为 `DATABASE_URL` 再启动，确认 `GET /api/v1/health` 为 `ok` 且 `alembic_version` 与源文件一致。备份文件与数据库同样敏感，不进仓库、不进日志。三个必须记住的例外：知识源文件在 `data/knowledge` 不在这个 SQLite 里；`RAG_VECTOR_STORE=local` 时向量在同一个 SQLite 里，改用 Milvus 后向量不在这个文件里，只恢复 SQLite 不会带回 Milvus 数据；开发 SQLite 的完整流程见 `docs/plans/implementation_rel_002.md`。PostgreSQL、上传目录和 Milvus 的备份脚本与恢复步骤见 `docs/workflows/backup-restore.md`，不能用本页的 SQLite 步骤代替。
+**备份与恢复**。默认数据库是仓库内 SQLite 文件，备份前先停掉使用它的进程。不要只拷主文件：用标准库 `sqlite3.Connection.backup` 把已提交内容写入另一个文件，源文件旁的 `-wal` / `-shm` 由这次 `backup` 收进目标文件，不单独拷走未合并的日志。恢复时把目标文件设为 `DATABASE_URL` 再启动，确认 `GET /api/v1/health` 为 `ok` 且 `alembic_version` 与源文件一致。备份文件与数据库同样敏感，不进仓库、不进日志。三个必须记住的例外：知识源文件在 `data/knowledge` 不在这个 SQLite 里；`RAG_VECTOR_STORE=local` 时向量在同一个 SQLite 里，改用 Milvus 后向量不在这个文件里，只恢复 SQLite 不会带回 Milvus 数据；PostgreSQL、上传目录和 Milvus 的备份脚本与恢复步骤见 `docs/workflows/backup-restore.md`，不能用本页的 SQLite 步骤代替。
 
-**扫描版 PDF OCR**。`RAG_OCR_ENABLED=true` 且 PDF 无文本层时才走 OCR，provider 为 `tesseract`（需服务器装 tesseract 与 `chi_sim`/`eng` 语言包）或 `cloud`（OpenAI 兼容视觉接口，`RAG_OCR_*` 优先于 `LLM_*`）。带文本层的 PDF 不走 OCR，环境或配置缺失时导入任务失败并记录明确原因。配置样例见 `.env.example`，依赖现状见 `docs/plans/implementation_rag_033_parse_quality.md`。
+**扫描版 PDF OCR**。`RAG_OCR_ENABLED=true` 且 PDF 无文本层时才走 OCR，provider 为 `tesseract`（需服务器装 tesseract 与 `chi_sim`/`eng` 语言包）或 `cloud`（OpenAI 兼容视觉接口，`RAG_OCR_*` 优先于 `LLM_*`）。带文本层的 PDF 不走 OCR，环境或配置缺失时导入任务失败并记录明确原因。配置样例见 `.env.example`，解析质量证据见 `docs/evaluations/` 与 `tests/test_rag_033_parse_quality.py`。
 
 **老 Office 格式**。`.xls` 用纯 Python 的 `xlrd` 直接提取；`.doc` / `.ppt` 需服务器安装 LibreOffice（Docker 镜像已内置），经 headless `soffice` 转成现代格式后再解析，未安装时导入失败并记录原因。转换只用于提取可读文本，不保证复杂版式与嵌入对象被完整还原。
 
@@ -235,25 +235,25 @@ mypy app/
 
 前端：`cd frontend && npm ci && npm run typecheck && npm test && npm run lint && npm run build`。
 
-本地隔离检查优先用 `python scripts/validate_delivery.py` 的 `preflight` / `targeted` / `full` / `summary`。**任务关闭、专项与全量的选择、CI 与 Linux 平台证据、提交门禁一律以 [`AGENTS.md`](AGENTS.md) 第 10 节为准**——本页不复述门禁，避免两处漂移。新增或修改 Prompt、Skill、Tool、RAG、Agent Loop、State、Guardrail 时必须同步 Evaluation Case；HTTP 200、模型自评和 Mock 全绿不等于真实业务成功。
+本地隔离检查优先用 `python scripts/validate_delivery.py` 的 `preflight` / `targeted` / `full` / `summary`。专项与全量的选择、CI 与 Linux 平台证据以 [`AGENTS.md`](AGENTS.md) 第 10 节为准。新增或修改 Prompt、Skill、Tool、RAG、Agent Loop、State、Guardrail 时必须同步 Evaluation Case；HTTP 200、模型自评和 Mock 全绿不等于真实业务成功。
 
 ## 文档地图
 
 | 文档 | 用途 |
 |---|---|
-| [`AGENTS.md`](AGENTS.md) | 项目规则权威入口、按需阅读路由与验证门禁 |
+| [`AGENTS.md`](AGENTS.md) | 开发协作入口、架构边界与验证要求 |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | 环境示例、提交与 PR 约定 |
 | [`frontend/README.md`](frontend/README.md) | 前端目录、运行与实现说明 |
+| [`docs/README.md`](docs/README.md) | 公开文档目录 |
 | [`docs/product/as-is-capability-matrix.md`](docs/product/as-is-capability-matrix.md) | 当前能力状态、证据与缺口的全表（本页能力表的来源） |
 | [`docs/product/项目产品需求方案.md`](docs/product/项目产品需求方案.md) | 产品目标与 TARGET 架构、时序、能力清单 |
 | [`docs/governance/agent-harness-engineering.md`](docs/governance/agent-harness-engineering.md) | Harness 治理与渐进提取顺序 |
-| [`docs/adr/`](docs/adr/) | 26 份架构决策记录，本页提到的 ADR 均在此 |
+| [`docs/adr/`](docs/adr/) | 架构决策记录，本页提到的 ADR 均在此 |
 | [`docs/rag/`](docs/rag/) | 索引身份与切换、检索状态与拒答契约 |
-| [`docs/workflows/`](docs/workflows/) | 缺陷与夜间流程、生产编排 |
+| [`docs/workflows/`](docs/workflows/) | 部署、备份、升级与缺陷处理 |
 | [`docs/evaluations/`](docs/evaluations/) | 评测方法与基线报告 |
 | [`CHANGELOG.md`](CHANGELOG.md) | 版本变更记录与 Breaking 区约定 |
 | [`docs/workflows/version-upgrade.md`](docs/workflows/version-upgrade.md) | 版本升级顺序，以及与 Breaking 区的交叉引用 |
-| [`tasks.yaml`](tasks.yaml) | 任务契约、状态与允许路径（状态只在此维护） |
 
 当 README、PRD 与代码不一致时，以代码和测试证据为当前事实，以 PRD §3.1 为目标边界，并记录漂移，不静默选一方。
 

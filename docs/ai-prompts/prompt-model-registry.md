@@ -24,7 +24,7 @@
 & 'D:\DepTooL\anaconda3\envs\ai-assistant\python.exe' app/agents/version_registry.py snapshot --version prompt-model-v3 --source-commit <40位Git基点SHA> --effective-at 2026-10-11T08:00:00Z --rollback '恢复上一登记源和配置；重启并核对'
 ```
 
-人工审查输出后，将整个记录追加到 `prompt-model-registry.json` 的 `versions` 数组，并令 `current` 指向新版本，旧记录禁止修改/删除/复用名称。Git 评审负责历史不可变性，CLI 检查结构和指纹但不能阻止人工同时篡改历史及其指纹。先跑 `check` 和本目录正式测试，再提交源码、登记与验证证据。生成候选不会自行写登记或声明发布。
+人工审查输出后，将整个记录追加到 `app/agents/prompt-model-registry.json` 的 `versions` 数组，并令 `current` 指向新版本，旧记录禁止修改/删除/复用名称。Git 评审负责历史不可变性，CLI 检查结构和指纹但不能阻止人工同时篡改历史及其指纹。先跑 `check` 和本目录正式测试，再提交源码、登记与验证证据。生成候选不会自行写登记或声明发布。
 
 默认模型快照由 AST 读取源码默认值，与环境实际生效配置不同。登记环境覆盖时由授权运维显式提供 JSON `--config <配置快照.json>`，相同参数也用于 `check`；不应复制整个 `.env`。只接受固定模型字段和四个端点及能力来源；已知 API key / DATABASE_URL 字段被排除，其他未知键拒绝。无秘密字段可用 `export-config` 导出；端点与能力来源原文只形成 SHA-256 摘要，不输出原地址，不可从摘要还原。**模型名、provider、能力声明等可输出字段不得放入凭据或敏感正文。** 当前白名单在代码 `FIELDS` 中，以此为契约。
 
@@ -40,7 +40,7 @@
 & 'D:\DepTooL\anaconda3\envs\ai-assistant\python.exe' -m pytest docs/ai-prompts/tests/ -q --basetemp=data/prompt001-registry-tests
 ```
 
-`prompt-model-registry-evaluation.json` 为 AI 编写的 Smoke/Adversarial v1，不是 Gold 或真实模型生成质量评测。验收包含源/模型改动→校验失败→恢复→新进程通过，秘密不输出，坏输入/JSON、UTC、有限数值、类型、未知键、Git基点与新源防漏登记。既有生成行为保持由 Agent/LLM/Supervisor 回归验证。
+`evals/datasets/prompt-model-registry-v1.json` 为 AI 编写的 Smoke/Adversarial v1，不是 Gold 或真实模型生成质量评测。验收包含源/模型改动→校验失败→恢复→新进程通过，秘密不输出，坏输入/JSON、UTC、有限数值、类型、未知键、Git基点与新源防漏登记。既有生成行为保持由 Agent/LLM/Supervisor 回归验证。
 
 
 ## 2026-10-14 原代码保持登记

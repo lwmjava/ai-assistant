@@ -1,4 +1,4 @@
-"""审批闭环：发起人决定，过期和撤权不执行，同一次批准只执行一次。"""
+"""审批闭环：管理员决定、发起人执行，过期和撤权不执行，同一次批准只执行一次。"""
 
 from collections.abc import Iterator
 from datetime import datetime, timedelta
@@ -70,6 +70,14 @@ def session() -> Iterator[Session]:
             role=Role.SYSTEM_ADMIN.value,
         ))
         db.add(User(
+            id="admin-a", tenant_id="tenant-a", username="admin-a", hashed_password="",
+            role=Role.TENANT_ADMIN.value,
+        ))
+        db.add(User(
+            id="member-a", tenant_id="tenant-a", username="member-a", hashed_password="",
+            role=Role.MEMBER.value,
+        ))
+        db.add(User(
             id="outsider", tenant_id="tenant-b", username="outsider", hashed_password="",
             role=Role.MEMBER.value,
         ))
@@ -121,7 +129,7 @@ async def test_approval_executes_once_and_hides_other_people(session: Session) -
     row = open_pending(
         session, owner, resource="tools", action="note", risk="L2", arguments={"path": "a.txt"},
     )
-    approve_approval(session, owner, row.id)
+    approve_approval(session, _user(session, "admin-a"), row.id)
     assert calls == []
 
     first = await execute_approval(session, owner, row.id, registry)
@@ -134,9 +142,11 @@ async def test_approval_executes_once_and_hides_other_people(session: Session) -
     assert audits
     assert all("a.txt" not in (item.details or "") for item in audits)
 
+    # 同租户普通成员仍不可见；管理员可见（职责分离后的新语义）。
     with pytest.raises(ApprovalError) as missing:
-        get_approval(session, _user(session, "other"), row.id)
+        get_approval(session, _user(session, "member-a"), row.id)
     assert missing.value.status_code == 404
+    assert get_approval(session, _user(session, "admin-a"), row.id).id == row.id
     assert row.id not in {item.id for item in list_approvals(session, _user(session, "outsider"))}
 
 
@@ -160,11 +170,16 @@ def test_chat_phrase_and_api_do_not_approve(session: Session) -> None:
         refused = client.post(f"/api/v1/approvals/{row.id}/approve", json={"text": "好的"})
         assert refused.status_code == 422
         assert session.get(ActionApproval, row.id).status == "pending"
+        self_approve = client.post(f"/api/v1/approvals/{row.id}/approve", json={})
+        assert self_approve.status_code == 403
+        assert session.get(ActionApproval, row.id).status == "pending"
+        app.dependency_overrides[get_current_user] = lambda: _user(session, "admin-a")
         accepted = client.post(f"/api/v1/approvals/{row.id}/approve", json={})
         assert accepted.status_code == 200
         assert accepted.json()["status"] == "approved"
+        assert accepted.json()["approver_id"] == "admin-a"
         assert "arguments_json" not in accepted.json()
-        app.dependency_overrides[get_current_user] = lambda: _user(session, "other")
+        app.dependency_overrides[get_current_user] = lambda: _user(session, "outsider")
         hidden = client.get(f"/api/v1/approvals/{row.id}")
         assert hidden.status_code == 404
     finally:
@@ -183,14 +198,14 @@ async def test_expiry_revocation_cancel_and_tamper_do_not_run(session: Session) 
     )
     clock.now += timedelta(minutes=31)
     with pytest.raises(ApprovalError):
-        approve_approval(session, owner, expired.id, clock)
+        approve_approval(session, _user(session, "admin-a"), expired.id, clock)
     assert session.get(ActionApproval, expired.id).status == "expired"
 
     fresh = open_pending(
         session, owner, resource="tools", action="note", risk="L2",
         arguments={"path": "new.txt"}, clock=clock,
     )
-    approve_approval(session, owner, fresh.id, clock)
+    approve_approval(session, _user(session, "admin-a"), fresh.id, clock)
     owner.token_version += 1
     session.add(owner)
     session.commit()
@@ -205,7 +220,7 @@ async def test_expiry_revocation_cancel_and_tamper_do_not_run(session: Session) 
         session, owner, resource="tools", action="note", risk="L2",
         arguments={"path": "cancel.txt"}, clock=clock,
     )
-    approve_approval(session, owner, again.id, clock)
+    approve_approval(session, _user(session, "admin-a"), again.id, clock)
     cancel_approval(session, owner, again.id, clock)
     with pytest.raises(ApprovalError):
         await execute_approval(session, owner, again.id, registry, clock=clock)
@@ -214,7 +229,7 @@ async def test_expiry_revocation_cancel_and_tamper_do_not_run(session: Session) 
         session, owner, resource="tools", action="note", risk="L3",
         arguments={"path": "keep.txt"}, clock=clock,
     )
-    approve_approval(session, owner, tampered.id, clock)
+    approve_approval(session, _user(session, "admin-a"), tampered.id, clock)
     stored = session.get(ActionApproval, tampered.id)
     stored.arguments_json = "{}"
     session.add(stored)
@@ -232,7 +247,7 @@ async def test_budget_failure_does_not_consume_the_approval(session: Session) ->
     row = open_pending(
         session, owner, resource="tools", action="note", risk="L2", arguments={"path": "a.txt"},
     )
-    approve_approval(session, owner, row.id)
+    approve_approval(session, _user(session, "admin-a"), row.id)
 
     def _budget() -> None:
         raise RuntimeError("budget")
@@ -266,7 +281,7 @@ async def test_executor_holds_l2_and_l3_until_execute(session: Session) -> None:
     assert low.error_code == "tool_not_found"
 
     note = next(item for item in list_approvals(session, owner) if item.action == "note")
-    approve_approval(session, owner, note.id)
+    approve_approval(session, _user(session, "admin-a"), note.id)
     await execute_approval(session, owner, note.id, registry)
     replay = await execute_approval(session, owner, note.id, registry)
     assert calls == [{"path": "a.txt"}]
@@ -312,8 +327,9 @@ def test_reject_then_execute_is_refused(session: Session) -> None:
     row = open_pending(
         session, owner, resource="tools", action="note", risk="L2", arguments={"path": "a.txt"},
     )
-    rejected = reject_approval(session, owner, row.id)
+    rejected = reject_approval(session, _user(session, "admin-a"), row.id)
     assert rejected.status == "rejected"
+    assert rejected.approver_id == "admin-a"
 
 
 def test_events_stay_the_same_after_reload_and_hide_other_people(session: Session) -> None:
@@ -339,11 +355,17 @@ def test_events_stay_the_same_after_reload_and_hide_other_people(session: Sessio
         assert "raw-value" not in first.text
         assert "arguments_json" not in first.text
         assert "[redacted]" in first.json()[0]["parameter_summary"]
+        app.dependency_overrides[get_current_user] = lambda: _user(session, "admin-a")
         approved = client.post(f"/api/v1/approvals/{row.id}/approve", json={})
         repeated = client.post(f"/api/v1/approvals/{row.id}/approve", json={})
         assert approved.json()["status"] == repeated.json()["status"] == "approved"
         assert repeated.json()["execution_count"] == 0
+        # 系统管理员可见全部单据；跨租户普通成员仍不可见。
         app.dependency_overrides[get_current_user] = lambda: _user(session, "other")
+        admin_events = client.get("/api/v1/approvals/events")
+        assert admin_events.status_code == 200
+        assert row.id in {item["id"] for item in admin_events.json()}
+        app.dependency_overrides[get_current_user] = lambda: _user(session, "outsider")
         hidden = client.get("/api/v1/approvals/events")
         assert hidden.status_code == 200
         assert hidden.json() == []

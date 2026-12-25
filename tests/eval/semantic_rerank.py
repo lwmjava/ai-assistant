@@ -20,28 +20,17 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from typing import Any, TypeVar
+from typing import Any
 
-T = TypeVar("T")
+from app.rag.semantic_rerank import rerank_by_semantic_similarity
+
+__all__ = ["rerank_by_semantic_similarity", "decide_semantic_rerank"]
 
 RECALL_AT_1_GAIN = 0.03
 MRR_GAIN = 0.02
 RECALL_AT_5_MAX_DROP = 0.01
 LATENCY_P95_MAX_RATIO = 1.20
 MEMORY_INCREMENT_LIMIT_BYTES = 256 * 1024 * 1024
-
-
-def rerank_by_semantic_similarity(chunks: Sequence[T]) -> list[T]:
-    """按稠密语义相似度重排已经截断的命中。
-
-    作用：不增删条目。相似度高的在前；相似度相同则保持原来的次序。
-    入参：chunks 为已截断列表，元素需有 similarity 属性。
-    出参：新的列表。原列表不被就地修改。
-    """
-    indexed = list(enumerate(chunks))
-    indexed.sort(key=lambda item: (-float(item[1].similarity), item[0]))
-    return [item[1] for item in indexed]
 
 
 def decide_semantic_rerank(

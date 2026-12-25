@@ -358,6 +358,10 @@ class Settings(BaseSettings):
     RAG_NO_HIT_REPLY: str = "【提示】知识库中没有检索到相关资料，以下回答基于模型自身知识，不是知识库结论。"
     RAG_UNAVAILABLE_REPLY: str = "【提示】知识库检索服务当前不可用，以下回答不含知识库内容。"
     RAG_HYBRID_RRF_K: int = 60  # 倒数排名融合（RRF）的常数 k
+    # 语义重排：对已截断混合候选按稠密相似度重排，只改顺序不增删候选。
+    # 默认关闭；开启后按租户百分比灰度（桶位由租户 ID 哈希确定）。
+    RAG_SEMANTIC_RERANK_ENABLED: bool = False
+    RAG_SEMANTIC_RERANK_GRAY_PERCENT: int = 100
     # 检索过取倍数：先取 top_k * N，再剔除注入块后截断到 top_k。
     RAG_RETRIEVAL_CANDIDATE_MULTIPLIER: int = 3
     # 检索后剔除高置信度 Prompt Injection 分块。关闭则仅保留不可信围栏。

@@ -57,6 +57,11 @@ const ROLE_PERMISSIONS: Record<string, Partial<Record<Action, Role[]>>> = {
     write: ['system_admin', 'tenant_admin', 'member'],
     delete: ['system_admin', 'member'],
   },
+  approvals: {
+    // 批准/拒绝仅管理员；发起人不能自批（后端服务层强制）。
+    read: ['system_admin', 'tenant_admin', 'member'],
+    write: ['system_admin', 'tenant_admin'],
+  },
 }
 
 /** 判断角色是否具备某资源的某操作权限。 */

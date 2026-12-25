@@ -5553,7 +5553,7 @@ tasks:
 
   - id: "PRAG-002"
     title: "重排落地：开关、灰度与开销评估"
-    status: "backlog"
+    status: "in_review"
     priority: "P1"
     module: "RAG"
     target_version: "1.0"
@@ -5629,7 +5629,8 @@ tasks:
         production_access: false
         auto_merge: false
         auto_deploy: false
-      blocked_by: "现无已批准采纳候选；新的采纳证据与负责人决定落盘前不可开工，REL-004 done 不构成准入。"
+      blocked_by: "2026-12-22用户确认采纳RAG-045实验结论（R@1 0.7976→0.8512、MRR 0.9286→0.9643、R@5持平、越权0、p95 367.2→367.3ms，全门槛通过），准入阻塞解除。"
+      progress_20261222: "实现生产重排路径：app/rag/semantic_rerank.py（纯函数自tests/eval迁入，评测改为引用生产代码）、HybridRetriever截断候选后接入、RAG_SEMANTIC_RERANK_ENABLED默认false、RAG_SEMANTIC_RERANK_GRAY_PERCENT按租户SHA-256哈希灰度；.env.example登记开关。tests/test_rag_semantic_rerank.py 12例（排序契约/稳定性/灰度/阈值不绕过）。重排为内存排序不新增模型调用，开销以RAG-045官方p95为证据。Ubuntu CI与独立审查未完成，保持in_review，不自标done。"
 
   - id: "PRAG-003"
     title: "Citation 产品化：结构化溯源输出"
@@ -9145,7 +9146,7 @@ tasks:
         - "pytest -k injection -v"
     execution:
       owner: "个人开发者"
-      progress: "2026-10-22实现：SECURITY_BLOCK_ON_INJECTION=true时注入样例403且无助手落库；关闭时仍可对话。2026-10-23验收时开关仍为默认关闭，样例被模型正常回复。流式在开关打开后改为直接返回403「输入被安全策略拒绝（疑似提示词注入）」，且不写助手回复。专项test_sec_007通过。2026-10-23用户验收通过并要求关闭。最终 CI 尚未覆盖。未合并或部署。"
+      progress: "2026-10-22实现：SECURITY_BLOCK_ON_INJECTION=true时注入样例403且无助手落库；关闭时仍可对话。2026-10-23验收时开关仍为默认关闭，样例被模型正常回复。流式在开关打开后改为直接返回403「输入被安全策略拒绝（疑似提示词注入）」，且不写助手回复。专项test_sec_007通过。2026-10-23用户验收通过并要求关闭。最终 CI 尚未覆盖。未合并或部署。2026-12-22按用户R5要求在本机试点.env启用SECURITY_BLOCK_ON_INJECTION与SECURITY_RATE_LIMIT（代码默认值不变），部署决策见docs/workflows/deployment-security-checklist.md；test_sec_007_injection_block与test_rate_limit_retry通过。"
       nightly:
         eligible: false
         production_access: false
@@ -10242,6 +10243,7 @@ tasks:
         auto_merge: false
         auto_deploy: false
       blocked_by: "用户已授权改门槛并实施查询改写；本卡保持 backlog，待验收通过后再记 done，实现手不自标 done。"
+      progress_20261222: "官方单变量结论not_improved（docs/evaluations/rag-v0.1-query-rewrite-20261111.md）：各切片持平（validation 0.8333、effective_date 0.6667）；诊断显示打开生效日过滤后全1.0，瓶颈在过滤而非改写，过滤已是生产默认。RAG_QUERY_REWRITE_ENABLED已登记.env.example并保持默认关闭；改写与过滤的组合归因验收未完成前不启用、不关卡。"
   - id: "RAG-019"
     title: "LLM 响应与检索结果缓存（P2）"
     status: "done"
@@ -12651,6 +12653,22 @@ tasks:
       admission: {authorization: "2026-10-27仅授权拆卡，不授权实施、生产写入或审批真实动作。", implementation_plan: "开工前锁定状态机、表结构、审计字段、失败恢复、回滚及精确验证命令。"}
       progress_20261109: "用户已锁定并由本次实现。发起人本人批准或拒绝；30 分钟未处理过期。L2/L3 先落审批，批准本身不执行，同一次批准最多执行一次。令牌版本变化、停用、取消和参数变化都不执行。对话回复不能批准，其他用户返回 404。本地 conda Python 3.12：pytest tests/test_approvals.py tests/test_tool_audit.py tests/test_tool_executor.py tests/test_agent_state_resume.py 34 passed；ruff check . 通过；mypy 涉及模块通过。Ubuntu Backend CI 尚未绑定，不关闭。"
       closed_20261109: "用户确认关闭。候选 c80a02551fe5d45dc807ff2696aff4b77876fe90，已合并为 8a33ba165275dedb9d63cd6b3c529eda6a421588。CI run 42557385839：Backend success，Frontend success，Agent official skipped。RAG official 停在授权步骤，不作为本卡阻断。"
+      nightly: {eligible: false, production_access: false, auto_merge: false, auto_deploy: false}
+
+  - id: "HITL-003"
+    title: "审批职责分离：发起人不能自批"
+    status: "in_review"
+    priority: "P1"
+    module: "人工审批"
+    target_version: "1.0"
+    target_date: ''
+    depends_on: ["HITL-001"]
+    context:
+      problem: "ADR-0030原决定仅发起人可批准/拒绝，发起人自批不构成职责分离。"
+      owner: "个人开发者"
+      admission:
+        authorization: "2026-12-22用户批准管理员审批制设计并修订ADR-0030：租户管理员决定本租户单据、系统管理员决定全部；发起人不能自批（含管理员发起人须另一位管理员决定）；取消与执行仍属发起人。"
+      progress_20261222: "实现：ActionApproval.approver_id+迁移a7f2c9d41e05；服务层_visible/_owned拆分、approve/reject身份校验403、撤权判定绑定发起人；权限矩阵与前端镜像新增approvals；ApprovalOut/EventOut返回requester_id/approver_id；前端去掉自批自执、按身份显示批准/拒绝/执行。tests/test_approvals.py更新+tests/test_approvals_separation.py新增共17 passed。Ubuntu CI、独立审查与人工接受未完成，保持in_review。"
       nightly: {eligible: false, production_access: false, auto_merge: false, auto_deploy: false}
 
   - id: "HITL-002"

@@ -22,13 +22,11 @@
 - `tasks.yaml`：九张新增卡、两张范围扩展和一张计划关联。
 - `docs/plans/plan_core_reuse_task_split_20261021.md`：拆分及准入。
 - `docs/plans/proposal_cross_project_reuse_20261021.md`：登记事实链接。
-- `docs/reviews/core_reuse_task_registration_baseline_20261021.json`：登记前任务对象摘要/原契约/599个保护文件指纹。
-- `docs/reviews/core_reuse_registration_spec_20261021.json`：新增卡规范、12包映射及精化依赖。
-- `docs/reviews/validate_core_reuse_registration_20261021.py`及对应validation JSON：可复现的文档/任务验证。
+- 登记前的任务摘要、保护文件指纹和一次性校验脚本曾放在 `docs/reviews`，现已不保留。正式范围以 `tasks.yaml` 和本目录计划为准。
 
 ## 验证命令与结果
 
-使用 `D:/DepTooL/anaconda3/envs/ai-assistant/python.exe docs/reviews/validate_core_reuse_registration_20261021.py`，实际退出码和结果以 `docs/reviews/core_reuse_task_registration_validation_20261021.json` 为准；该文件只在断言全部通过后写入passed。验证YAML无重复键、九张新卡/12包映射、依赖闭环/无环、范围非目标/计划引用、原卡差额、状态/数量和受保护业务输入未变；结果不代表业务测试通过。
+当时用一次性脚本核对了 YAML、九张新卡与 12 包映射、依赖、范围引用和受保护输入未变。脚本与结果文件已不放在 `docs`。该结果不代表业务测试通过。
 
 本轮未运行pytest、Ruff、mypy、前端四项、真实Milvus/Lite或模型评测：仅修改任务/文档，不触发业务回归执行条件。后续每卡按AGENTS.md第10节实际运行适用门禁，不能把此处不适用当成后续跳过依据。
 

@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/Button'
 import { EmptyState, ErrorState } from '@/components/ui/Feedback'
 import { ApiError } from '@/lib/http'
+import { useAuthStore } from '@/store/auth'
 import {
   approvalChoices,
   approvalStatusLabel,
@@ -30,6 +31,8 @@ export function ApprovalInbox({ openOnly = false }: { openOnly?: boolean }) {
   const approve = useApproveAction()
   const reject = useRejectAction()
   const execute = useExecuteAction()
+  const user = useAuthStore((s) => s.user)
+  const canApproveRole = user?.role === 'tenant_admin' || user?.role === 'system_admin'
   const [busyId, setBusyId] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -44,12 +47,25 @@ export function ApprovalInbox({ openOnly = false }: { openOnly?: boolean }) {
 
   const rows = visibleApprovals(events.data ?? [], openOnly)
 
+  async function onApprove(row: ApprovalEvent) {
+    setBusyId(row.id)
+    setError('')
+    setNotice('')
+    try {
+      const done = await approve.mutateAsync(row.id)
+      setNotice(approvalStatusLabel(done.status))
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   async function onExecute(row: ApprovalEvent) {
     setBusyId(row.id)
     setError('')
     setNotice('')
     try {
-      if (row.status === 'pending') await approve.mutateAsync(row.id)
       const done = await execute.mutateAsync(row.id)
       setNotice(
         done.execution_count > 0
@@ -89,17 +105,21 @@ export function ApprovalInbox({ openOnly = false }: { openOnly?: boolean }) {
   }
   if (rows.length === 0) {
     return openOnly ? null : (
-      <EmptyState title="没有待审批的动作" description="刷新或重新连接后，仍只会看到你自己发起的记录。" />
+      <EmptyState
+        title="没有待审批的动作"
+        description={canApproveRole ? '管理员可决定本租户成员发起的动作；发起人不能批准自己的审批。' : '刷新或重新连接后，仍只会看到你自己发起的记录。'}
+      />
     )
   }
 
   return (
     <div className={openOnly ? 'mb-3 space-y-2' : 'space-y-2'}>
       {openOnly && (
-        <p className="text-xs text-text-muted">这些动作需要你确认。在输入框里回复不会批准。</p>
+        <p className="text-xs text-text-muted">这些动作需要确认。在输入框里回复不会批准；发起人不能批准自己发起的审批。</p>
       )}
       {rows.map((row) => {
-        const choices = approvalChoices(row.status)
+        const isRequester = user?.id === row.requester_id
+        const choices = approvalChoices(row.status, { isRequester, canApprove: canApproveRole && !isRequester })
         const busy = busyId === row.id
         return (
           <article key={row.id} className="rounded-lg border border-border bg-surface-2/70 p-3">
@@ -110,9 +130,15 @@ export function ApprovalInbox({ openOnly = false }: { openOnly?: boolean }) {
                 <p className="text-xs text-text-muted">
                   {approvalStatusLabel(row.status)}
                   {row.execution_count > 0 ? ` · 已执行 ${row.execution_count} 次` : ''}
+                  {isRequester && row.status === 'pending' ? ' · 等待管理员审批' : ''}
                 </p>
               </div>
               <div className="flex gap-2">
+                {choices.approve && (
+                  <Button size="sm" disabled={busy} onClick={() => void onApprove(row)}>
+                    批准
+                  </Button>
+                )}
                 {choices.reject && (
                   <Button size="sm" variant="danger" disabled={busy} onClick={() => void onReject(row)}>
                     拒绝

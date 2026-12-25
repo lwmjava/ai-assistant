@@ -41,7 +41,7 @@ def _engine():
 @pytest.fixture
 def session() -> Iterator[Session]:
     with Session(_engine()) as db:
-        for uid in ("mcp-risk-member", "mcp-risk-admin"):
+        for uid in ("mcp-risk-member", "mcp-risk-admin", "mcp-risk-admin2"):
             for item in db.exec(select(ActionApproval).where(ActionApproval.requester_id == uid)):
                 db.delete(item)
             existing = db.get(User, uid)
@@ -58,9 +58,13 @@ def session() -> Iterator[Session]:
             id="mcp-risk-admin", tenant_id="mcp-risk-tenant", username="mcp-risk-admin", hashed_password="",
             role=Role.TENANT_ADMIN.value,
         ))
+        db.add(User(
+            id="mcp-risk-admin2", tenant_id="mcp-risk-tenant", username="mcp-risk-admin2", hashed_password="",
+            role=Role.TENANT_ADMIN.value,
+        ))
         db.commit()
         yield db
-        for uid in ("mcp-risk-member", "mcp-risk-admin"):
+        for uid in ("mcp-risk-member", "mcp-risk-admin", "mcp-risk-admin2"):
             for item in db.exec(select(ActionApproval).where(ActionApproval.requester_id == uid)):
                 db.delete(item)
             existing = db.get(User, uid)
@@ -132,7 +136,7 @@ async def test_high_risk_mcp_tool_needs_approval_before_running(session: Session
     assert client.calls == []
 
     approval = list_approvals(session, admin)[0]
-    approve_approval(session, admin, approval.id)
+    approve_approval(session, _user(session, "mcp-risk-admin2"), approval.id)
     assert client.calls == []
     await execute_approval(session, admin, approval.id, registry)
     assert client.calls == [("update_order", {"order_id": 9})]

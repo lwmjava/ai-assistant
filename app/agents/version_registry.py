@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
-REGISTRY = "docs/ai-prompts/prompt-model-registry.json"
+REGISTRY = "app/agents/prompt-model-registry.json"
 FIELDS = (
     "LLM_PROVIDER",
     "LLM_DEFAULT_MODEL",

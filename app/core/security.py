@@ -231,6 +231,11 @@ ROLE_PERMISSIONS: dict[str, dict[str, list[str]]] = {
         ],
         "delete": [Role.SYSTEM_ADMIN.value, Role.TENANT_ADMIN.value],
     },
+    "approvals": {
+        # 批准/拒绝仅管理员；发起人不能自批（服务层强制）。查看按所有权/租户隔离。
+        "read": [Role.SYSTEM_ADMIN.value, Role.TENANT_ADMIN.value, Role.MEMBER.value],
+        "write": [Role.SYSTEM_ADMIN.value, Role.TENANT_ADMIN.value],
+    },
 }
 
 

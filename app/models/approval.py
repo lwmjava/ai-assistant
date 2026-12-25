@@ -20,6 +20,7 @@ class ActionApproval(SQLModel, TimestampMixin, table=True):
     id: str = Field(default_factory=_uuid, primary_key=True)
     tenant_id: str = Field(index=True)
     requester_id: str = Field(index=True)
+    approver_id: str | None = Field(default=None, index=True)
     token_version: int = Field(default=0)
     resource: str = Field(default="tools")
     action: str = Field(index=True)

@@ -17,7 +17,7 @@
 - 基线HEAD：`ac494b386bccd00e5e0f66f1ec214664cdb3216d`；分支 `codex/flow-003-scheduled-execution`。
 - 登记前192卡：141 done / 50 backlog / 1 cancelled；登记后201卡：141 done / 59 backlog / 1 cancelled。
 - 登记前工作区仅本轮系列评估/验证文档未跟踪；不把这些文件称为已提交。
-- 原任务逐卡对象摘要、MEM/FEED原契约及599个受保护源码/测试/配置/CI文件指纹见 `../reviews/core_reuse_task_registration_baseline_20261021.json`。
+- 登记时的任务摘要和源码指纹以当时的 `tasks.yaml` 与该提交的 Git 树为准。
 - 本轮未执行应用基线、pytest、mypy、前端检查或真实模型/Milvus/Lite运行；只做YAML、依赖、范围、引用和规则一致性验证。业务检查留待单卡开发前，不能用文档通过冒充业务通过。
 - 当前向量默认仍local，Milvus仍Partial；本轮没有改配置。报告中新的质量/样本/费用建议仍待对应计划批准。
 

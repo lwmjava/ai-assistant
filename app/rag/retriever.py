@@ -23,6 +23,7 @@ from app.rag.context_builder import (
 )
 from app.rag.query_rewrite import query_rewrite_enabled, rewrite_query
 from app.rag.retrieval_status import RetrievalOutcome, RetrievalStatus, classify
+from app.rag.semantic_rerank import rerank_by_semantic_similarity, semantic_rerank_active
 from app.rag.vectorstore.base import ChunkResult
 
 logger = logging.getLogger(__name__)
@@ -181,6 +182,9 @@ class HybridRetriever:
             # list() 抛 TypeError，被同一处收敛为 unavailable。若在边界外迭代，
             # 状态会停留在一个误导性的旧值上。
             results = list(raw)
+            # 语义重排只调整已截断候选的顺序，不增删条目，阈值过滤与父块展开语义不变。
+            if semantic_rerank_active(self.tenant_id):
+                results = rerank_by_semantic_similarity(results)
         except Exception as exc:  # noqa: BLE001 — 任何检索故障都收敛为 unavailable
             error_type = type(exc).__name__
             logger.exception(

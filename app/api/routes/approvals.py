@@ -37,6 +37,8 @@ def _out(view: ApprovalView) -> ApprovalOut:
         expires_at=view.expires_at,
         execution_count=view.execution_count,
         result_code=view.result_code,
+        requester_id=view.requester_id,
+        approver_id=view.approver_id,
     )
 
 
@@ -66,6 +68,8 @@ def read_approval_events(
             expires_at=item.expires_at,
             execution_count=item.execution_count,
             result_code=item.result_code,
+            requester_id=item.requester_id,
+            approver_id=item.approver_id,
         )
         for item in list_approvals(session, current_user)
     ]

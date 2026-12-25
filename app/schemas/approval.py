@@ -22,6 +22,8 @@ class ApprovalEventOut(BaseModel):
     expires_at: datetime
     execution_count: int
     result_code: str = ""
+    requester_id: str
+    approver_id: str | None = None
 
 
 class ApprovalOut(BaseModel):
@@ -35,3 +37,5 @@ class ApprovalOut(BaseModel):
     expires_at: datetime
     execution_count: int
     result_code: str = ""
+    requester_id: str
+    approver_id: str | None = None

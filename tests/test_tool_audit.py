@@ -63,8 +63,20 @@ def _release_latest(user: User, registry: ToolRegistry) -> str:
             )
         ).first()
         assert row is not None
-        approve_approval(session, actor, row.id)
+        # 职责分离：由另一位管理员批准，发起人本人执行。
+        approver = User(
+            tenant_id=actor.tenant_id,
+            username=f"approver-{actor.id}",
+            hashed_password="x",
+            role=Role.SYSTEM_ADMIN.value,
+        )
+        session.add(approver)
+        session.commit()
+        session.refresh(approver)
+        approve_approval(session, approver, row.id)
         view = asyncio.run(execute_approval(session, actor, row.id, registry))
+        session.delete(approver)
+        session.commit()
         return view.result_code
 
 

@@ -1,5 +1,7 @@
-"""中高风险动作先落审批，再由发起人本人决定。
+"""中高风险动作先落审批，再由管理员决定，发起人执行。
 
+发起人不能批准或拒绝自己发起的审批；租户管理员可决定本租户单据，
+系统管理员可决定全部单据。取消与执行仍只属于发起人。
 对话回复不会变成批准。过期、拒绝、撤权和取消都不执行。
 同一次批准最多执行一次；重复调用只返回已经记下的结果。
 """
@@ -18,6 +20,7 @@ from sqlmodel import Session, col, select
 
 from app.agents.tools.base import ToolRegistry
 from app.audit.models import AuditAction, AuditLog
+from app.core.security import Role
 from app.models.approval import ActionApproval
 from app.models.user import Tenant, User
 
@@ -47,6 +50,8 @@ class ApprovalView:
     expires_at: datetime
     execution_count: int
     result_code: str
+    requester_id: str
+    approver_id: str | None
 
 
 def bind_approval_session(session: Session | None) -> None:
@@ -115,6 +120,8 @@ def _view(row: ActionApproval) -> ApprovalView:
         expires_at=row.expires_at,
         execution_count=row.execution_count,
         result_code=row.result_code,
+        requester_id=row.requester_id,
+        approver_id=row.approver_id,
     )
 
 
@@ -142,10 +149,13 @@ def _audit(session: Session, user: User, row: ActionApproval, operation: str) ->
 def _refresh(session: Session, row: ActionApproval, user: User, clock: Callable[[], datetime]) -> None:
     if row.status not in _OPEN:
         return
-    tenant = session.get(Tenant, user.tenant_id)
+    # 撤权判定始终绑定发起人，而不是当前操作者（管理员可能替他人查看/决定）。
+    requester = session.get(User, row.requester_id)
+    tenant = session.get(Tenant, row.tenant_id)
     withdrawn = (
-        user.token_version != row.token_version
-        or not user.is_active
+        requester is None
+        or requester.token_version != row.token_version
+        or not requester.is_active
         or tenant is None
         or not tenant.is_active
     )
@@ -157,7 +167,27 @@ def _refresh(session: Session, row: ActionApproval, user: User, clock: Callable[
         session.commit()
 
 
+def _is_approver(user: User) -> bool:
+    """管理员才有批准/拒绝资格；发起人本人另被禁止自批。"""
+    return user.role in {Role.TENANT_ADMIN.value, Role.SYSTEM_ADMIN.value}
+
+
 def _visible(session: Session, user: User, approval_id: str) -> ActionApproval:
+    """发起人可见自己的单据；租户管理员可见本租户；系统管理员可见全部。"""
+    row = session.get(ActionApproval, approval_id)
+    if row is None:
+        raise ApprovalError(404, "审批不存在")
+    if row.requester_id == user.id:
+        return row
+    if _is_approver(user) and (
+        user.role == Role.SYSTEM_ADMIN.value or row.tenant_id == user.tenant_id
+    ):
+        return row
+    raise ApprovalError(404, "审批不存在")
+
+
+def _owned(session: Session, user: User, approval_id: str) -> ActionApproval:
+    """取消与执行只属于发起人本人。"""
     row = session.get(ActionApproval, approval_id)
     if row is None or row.tenant_id != user.tenant_id or row.requester_id != user.id:
         raise ApprovalError(404, "审批不存在")
@@ -216,14 +246,17 @@ def list_approvals(
     session: Session, user: User, clock: Callable[[], datetime] | None = None,
 ) -> list[ApprovalView]:
     current = clock or _now
-    rows = session.exec(
-        select(ActionApproval)
-        .where(
+    stmt = select(ActionApproval)
+    if user.role == Role.SYSTEM_ADMIN.value:
+        pass  # 系统管理员可见全部租户
+    elif user.role == Role.TENANT_ADMIN.value:
+        stmt = stmt.where(col(ActionApproval.tenant_id) == user.tenant_id)
+    else:
+        stmt = stmt.where(
             col(ActionApproval.tenant_id) == user.tenant_id,
             col(ActionApproval.requester_id) == user.id,
         )
-        .order_by(col(ActionApproval.created_at).desc())
-    ).all()
+    rows = session.exec(stmt.order_by(col(ActionApproval.created_at).desc())).all()
     views: list[ApprovalView] = []
     for row in rows:
         _refresh(session, row, user, current)
@@ -243,15 +276,20 @@ def get_approval(
 def approve_approval(
     session: Session, user: User, approval_id: str, clock: Callable[[], datetime] | None = None,
 ) -> ApprovalView:
-    """只改变状态，不调用工具。"""
+    """只改变状态，不调用工具。管理员决定，发起人不能自批。"""
     current = clock or _now
     row = _visible(session, user, approval_id)
     _refresh(session, row, user, current)
+    if user.id == row.requester_id:
+        raise ApprovalError(403, "发起人不能批准自己发起的审批")
+    if not _is_approver(user):
+        raise ApprovalError(403, "需要管理员审批")
     if row.status == "approved":
         return _view(row)
     if row.status != "pending":
         raise ApprovalError(409, "当前状态不能批准")
     row.status = "approved"
+    row.approver_id = user.id
     row.decided_at = current()
     _audit(session, user, row, "approved")
     session.add(row)
@@ -266,11 +304,16 @@ def reject_approval(
     current = clock or _now
     row = _visible(session, user, approval_id)
     _refresh(session, row, user, current)
+    if user.id == row.requester_id:
+        raise ApprovalError(403, "发起人不能拒绝自己发起的审批")
+    if not _is_approver(user):
+        raise ApprovalError(403, "需要管理员审批")
     if row.status == "rejected":
         return _view(row)
     if row.status != "pending":
         raise ApprovalError(409, "当前状态不能拒绝")
     row.status = "rejected"
+    row.approver_id = user.id
     row.decided_at = current()
     _audit(session, user, row, "rejected")
     session.add(row)
@@ -283,7 +326,7 @@ def cancel_approval(
     session: Session, user: User, approval_id: str, clock: Callable[[], datetime] | None = None,
 ) -> ApprovalView:
     current = clock or _now
-    row = _visible(session, user, approval_id)
+    row = _owned(session, user, approval_id)
     _refresh(session, row, user, current)
     if row.status == "cancelled":
         return _view(row)
@@ -322,9 +365,9 @@ async def execute_approval(
     clock: Callable[[], datetime] | None = None,
     before_call: Callable[[], None] | None = None,
 ) -> ApprovalView:
-    """消费一次已批准的动作。已执行过则直接返回原结果。"""
+    """消费一次已批准的动作。已执行过则直接返回原结果。执行只属于发起人。"""
     current = clock or _now
-    row = _visible(session, user, approval_id)
+    row = _owned(session, user, approval_id)
     _refresh(session, row, user, current)
     if row.status == "executed":
         return _view(row)

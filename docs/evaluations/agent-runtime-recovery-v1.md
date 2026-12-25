@@ -18,6 +18,6 @@
 
 独立复审补充 R1/R2：恢复时重新检索当前身份可见内容并保留来源（流式/非流式）；数据库负轮次在 HTTP 显式恢复时拒绝。补充连续两次中断总预算、完整/拒答/异常终态、清理租户过滤与故障回滚。最终新增用例共 40 条；按 `RAG_BACKEND=native` 隔离本机后端配置后，加既有默认后端失败项共 41 passed，退出码 0。完整回归结果见本轮实现说明。
 
-运行：`D:\DepTooL\anaconda3\envs\ai-assistant\python.exe -m pytest tests/test_agent_runtime_recovery.py tests/test_chat_resume.py -q --basetemp=data/pytest-tmp-recovery-eval`。验收门槛为所有确定性断言通过，0 失败/0 跳过。证据为真实 Pipeline/Service/HTTP + 隔离 SQLite（E2），脚本模型不冒充真实生成评测。
+运行：`python -m pytest tests/test_agent_runtime_recovery.py tests/test_chat_resume.py -q --basetemp=data/pytest-tmp-recovery-eval`。验收门槛为所有确定性断言通过，0 失败/0 跳过。证据为真实 Pipeline/Service/HTTP + 隔离 SQLite（E2），脚本模型不冒充真实生成评测。
 
 未覆盖：真实客户身份、生产数据库、跨实例租约、工具副作用与快照提交之间全部断电窗口、真实付费模型。关闭任务需另行独立复审与用户业务验收；此文件不授予生产清理或发布授权。

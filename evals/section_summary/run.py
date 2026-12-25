@@ -31,7 +31,7 @@ SAMPLE_CHAPTER = (
     "第三章 约束。默认向量库为 local，Milvus 仍为 Partial；资源级 ACL 为 Planned。"
 )
 
-# 护栏内预算预占（最坏 peak，CNY；见 docs/plans/proposal_rag_040_fidelity_eval_authorization_20261009.md）。
+# 护栏内预算预占（最坏 peak，CNY）。
 # 数值是「每请求最坏可能费用」的预占，不是真实账单；真实调用前由预算信封在每次请求前拦截。
 WORST_INPUT_PER_1M_CNY = 3.0   # ¥ / 1M input token（保守上预占）
 WORST_OUTPUT_PER_1M_CNY = 10.0 # ¥ / 1M output token（保守上预占）

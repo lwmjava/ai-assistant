@@ -7,7 +7,7 @@
 ## 1. 运行信息
 
 - 命令：`python scripts/run_rag_baseline.py`（默认 `--mode official`）
-- 解释器：`D:\DepTooL\anaconda3\envs\ai-assistant\python.exe`（conda env ai-assistant）
+- 解释器：conda 环境 `ai-assistant` 的 `python`
 - 退出码：0
 - 报告：`evals/reports/rag-v0.1-baseline-20261004.json`（UTC 日期戳 20261004；不覆盖冻结基线 20260919）
 - 代码：`ab72748019548418687f8ada19ad51a962289632`
@@ -49,8 +49,7 @@
 ## 5. 复现命令
 
 ```powershell
-cd E:\culture\SmartCustomerServiceSystem\ai-assistant
-& "D:\DepTooL\anaconda3\envs\ai-assistant\python.exe" scripts\run_rag_baseline.py
+python scripts\run_rag_baseline.py
 ```
 
 ## 6. 未验证 / 边界

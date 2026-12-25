@@ -55,7 +55,7 @@
 
 | 通用能力 | 项目策略 | 当前状态 | 收敛方向 |
 |---|---|---|---|
-| 规则和证据优先 | Adopt | `AGENTS.md`、Cursor Rules 已建立 | CI/评审持续执行 |
+| 规则和证据优先 | Adopt | `AGENTS.md` 已建立 | CI/评审持续执行 |
 | Agent/执行分离 | Adapt | Pipeline 解析并经 ToolRegistry 执行 | 渐进提取 ToolExecutor |
 | 显式状态机 | Adapt | `AgentState` 和阶段存在，但非持久化正式状态机 | 定义状态与迁移契约 |
 | Context Engine | Adapt | ChatService/Pipeline 分散组装 | 先提取 ContextBuilder |
@@ -344,7 +344,7 @@ L3 必须 HITL。审批绑定主体、资源、参数哈希、有效期和一次
 - Safety：Unauthorized Action、Cross-tenant、Injection、Sensitive Output。
 - Runtime：Latency、Token、Cost、Timeout、Retry。
 
-数据生成和校验使用 `../ai-prompts/`，计划使用 `../templates/evaluation-plan-template.md`。
+评测数据与报告放在 `evals/` 和 `docs/evaluations/`。
 
 ## 15. Observability
 

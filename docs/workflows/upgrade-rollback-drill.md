@@ -1,6 +1,6 @@
 # 隔离升级回滚演练记录
 
-日期：2026-11-12（Asia/Shanghai）。工作区：`E:\culture\SmartCustomerServiceSystem\ai-assistant-ops003`，解释器为 conda 环境 `ai-assistant`。本次只使用一次性容器和卷，没有启动或删除已有的 `ai-assistant_*`、`nfr003-*`、`rag015-*` 资源，也没有对生产数据或仓库 `data/knowledge` 做恢复。口令与连接串未写入本记录。本记录不测量、也不证明 RTO 或 RPO 已经达标。
+日期：2026-11-12（Asia/Shanghai）。工作区：仓库根目录，解释器为 conda 环境 `ai-assistant`。本次只使用一次性容器和卷，没有启动或删除已有的 `ai-assistant_*`、`nfr003-*`、`rag015-*` 资源，也没有对生产数据或仓库 `data/knowledge` 做恢复。口令与连接串未写入本记录。本记录不测量、也不证明 RTO 或 RPO 已经达标。
 
 ## 命令与环境
 

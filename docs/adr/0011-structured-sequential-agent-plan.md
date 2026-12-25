@@ -34,6 +34,6 @@ StateManager 新增结构化计划、步骤状态及成功前缀游标并原子�
 
 ## 验证与后果
 
-采用真实 Pipeline/Executor/Service/HTTP 和隔离 SQLite，脚本 provider 为 E2，不证明真实生成质量。覆盖完整依赖校验、业务错误、权限、预算、取消新 Session 恢复、同步/流式一致、QualityGate 不重工具、旧 checkpoint 与回滚。独立工程审查、入口级反例、关闭对账和最终人工审核按 task-card-delivery 执行。
+采用真实 Pipeline/Executor/Service/HTTP 和隔离 SQLite，脚本 provider 为 E2，不证明真实生成质量。覆盖完整依赖校验、业务错误、权限、预算、取消新 Session 恢复、同步/流式一致、QualityGate 不重工具、旧 checkpoint 与回滚。独立工程审查、入口级反例、关闭对账和最终人工审核按项目验证要求执行。
 
-具体实现与失败边界见 docs/plans/plan_pagt_004_20261013.md。用户未委托业务验收，最终不自动done。动态参数引用、通用 DAG、前端步骤 UI、多实例和生产验证均未交付。
+具体实现与失败边界见对应代码和测试。用户未委托业务验收，最终不自动视为完成。动态参数引用、通用 DAG、前端步骤 UI、多实例和生产验证均未交付。

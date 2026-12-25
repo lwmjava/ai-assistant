@@ -122,8 +122,8 @@ SIL OFL-1.1 仅用于网页字体嵌入；使用时仍须遵守保留字体名�
 在已安装对应 Python 环境，并且前端 `node_modules` 与当前 lock 版本一致时执行：
 
 ```powershell
-D:\DepTooL\anaconda3\envs\ai-assistant\python.exe scripts/license_audit.py refresh
-D:\DepTooL\anaconda3\envs\ai-assistant\python.exe scripts/license_audit.py check
+python scripts/license_audit.py refresh
+python scripts/license_audit.py check
 ```
 
 如需从另一份已安装的前端目录读取许可证字段，可加 `--node-modules <路径>`。

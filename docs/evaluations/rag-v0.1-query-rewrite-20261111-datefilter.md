@@ -6,7 +6,7 @@
 - 改写：确定性扩展，不调用聊天模型；生产路径默认关闭，可用 `RAG_QUERY_REWRITE_ENABLED=true` 开启
 - Embedding：`OpenAICompatibleEmbeddingProvider` / `text-embedding-v3` / 1024 维
 - 代码：`git bbdf246e8306d5d897623d4fa4872df620d1846d`；命令：`python evals/query_rewrite/run.py --mode official --report-stem rag-v0.1-query-rewrite-20261111-datefilter --decision-effective-date-filter`
-- 进入条件（已落盘）：任一切片 Recall@5 跌破 0.90 即实施。AGENTS.md §14 仍写 overall 口径，本卡未改该文件。
+- 进入条件（已落盘）：任一切片 Recall@5 跌破 0.90 即实施。
 - 官方决策配置：进程内 RAG_EFFECTIVE_DATE_FILTER=true；未改 .env / config.py 生产默认
 
 ## 官方决策对照（进程内 RAG_EFFECTIVE_DATE_FILTER=true，改写开 vs 关；未改生产默认）

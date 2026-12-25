@@ -2,11 +2,11 @@
 
 结论：**未触发**。在已有真实 Embedding 的 official 证据上，声明的进入条件「Recall@5 跌破 0.90」不成立。建议 1.0 内**不实施**查询改写，保持现有 HybridRetriever 行为；是否调整门槛或关闭/保留本条件卡，由用户明确决定范围处置。本次不编写改写实现，不改切分、Embedding 或 Reranker，也不把本卡自行标为 done。
 
-复核时间：2026-11-10 11:16–11:40（Asia/Shanghai）。仓库 `E:\culture\SmartCustomerServiceSystem\ai-assistant`，分支起点 `codex/semantic-rerank-experiment` / `git 7a12329329b20f020227b3e49baa8dfa40ef7f84`。未 push。未新跑 `python scripts/run_rag_baseline.py --mode official`，以避免重复产生真实 Embedding 费用；最近一次同等配置的真实 official 检索结果已包含在当日语义重排实验对照中。
+复核时间：2026-11-10 11:16–11:40（Asia/Shanghai）。仓库根目录，分支起点 `codex/semantic-rerank-experiment` / `git 7a12329329b20f020227b3e49baa8dfa40ef7f84`。未 push。未新跑 `python scripts/run_rag_baseline.py --mode official`，以避免重复产生真实 Embedding 费用；最近一次同等配置的真实 official 检索结果已包含在当日语义重排实验对照中。
 
 ## 进入条件如何理解
 
-AGENTS.md 第 14 节写明：Query Rewrite 进入条件为 Recall@5 跌破 0.90。本卡 `tasks.yaml` 既有事实把该指标指向冻结基线 `evals/reports/rag-v0.1-baseline-20260919.json` 的 `overall.recall`（约 0.971），并写明当时未跌破。
+Query Rewrite 进入条件为 Recall@5 跌破 0.90。冻结基线 `evals/reports/rag-v0.1-baseline-20260919.json` 的 `overall.recall` 约 0.971，当时未跌破。
 
 因此本次把**主证据**定为：真实 official、非 Mock、记录了 provider/模型/维度的 Recall@5，优先看 **overall**，并同时核对**不使用 holdout 的调参集**（development+validation / `decision_inputs.summary` / 语义重排报告中的 `tuning`）。任一切片低于 0.90 **不会单独触发**本卡，但会在下面如实列出，供用户决定是否改门槛。
 
@@ -56,6 +56,6 @@ Mock 或 smoke 结果只证明链路，不作为质量或进入条件证据。
 - validation Recall@5 = 0.8333（6 可评分）
 - effective_date Recall@5 = 0.6667
 
-该规则落盘位置：`tasks.yaml` 中 RAG-018 的 title / facts / acceptance；本评测文档本节。`AGENTS.md` 第 14 节仍写旧的 overall 口径，因其不在本卡 allowed_paths，未改该文件。
+该规则以本评测文档本节和冻结基线报告为准。
 
 随后在同一分支落地确定性查询改写，并用 `python evals/query_rewrite/run.py --mode official` 做非 holdout 单变量对照。官方冻结配置下生效日过滤保持关闭，与改写不混成两个变量。

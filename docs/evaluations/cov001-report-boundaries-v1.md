@@ -1,10 +1,10 @@
 # 覆盖率报告边界回归 v1
 
-契约为tasks.yaml COV-001（一次可复现数字、命令、70%另记）；非质量调参、非Gold、非业务E2E。原始缺失工具入口exit4仅证明环境缺少pytest-cov，不把导入/环境错误写成业务红测。
+契约是一次可复现数字、命令，70% 另记；非质量调参、非Gold、非业务E2E。原始缺失工具入口exit4仅证明环境缺少pytest-cov，不把导入/环境错误写成业务红测。
 
 真实报告通过指定conda解释器完整pytest --cov=app生成，证据E2（真实应用代码+隔离数据库/合成provider，无外部模型质量宣称）。covered_lines/num_statements为语句覆盖率；coverage7.10.6默认pragma:no cover、省略号函数体和TYPE_CHECKING排除规则及每文件excluded_lines会记录，不新增omit/exclude，不收集额外子进程覆盖或分支覆盖。
 
-独立验证人/root/cov_verify_review从原始pytest --cov CLI与coverage API设计并实际运行合成反例，回归入口docs/evaluations/cov001-cli-boundary-cases-v1.py，详细命令、输出与报告见docs/reviews/cov001入口审查记录。合成反例仅证明测量/拒绝机制，不能代替真实app覆盖率数字。
+独立验证人/root/cov_verify_review从原始pytest --cov CLI与coverage API设计并实际运行合成反例，回归入口docs/evaluations/cov001-cli-boundary-cases-v1.py，详细命令与输出以当时覆盖率运行为准。合成反例仅证明测量/拒绝机制，不能代替真实app覆盖率数字。
 
 | 边界 | 反例/期望 |
 |---|---|

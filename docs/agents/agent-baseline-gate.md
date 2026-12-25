@@ -32,7 +32,7 @@ $env:LLM_CHAT_FALLBACK_CHAIN='chat'
 $env:LLM_INTENT_FALLBACK_CHAIN='chat'
 $env:LLM_RESPONSE_CACHE_ENABLED='false'
 $env:LLM_CAPABILITY_GUARD_ENABLED='true'
-& 'D:\DepTooL\anaconda3\envs\ai-assistant\python.exe' scripts/run_agent_chain_eval.py --mode official --out evals/reports/agent-ci-local/official.json
+python scripts/run_agent_chain_eval.py --mode official --out evals/reports/agent-ci-local/official.json
 ```
 
 gate / probe 分别接受 --report、--expected-model、--expected-endpoint-hash；probe 另需 --out-dir。期待身份必须来自独立运行配置，不能读取报告身份当作期待值。端点哈希通过 run_agent_chain_eval.endpoint_hash 构造，拒 URL 凭据、query 和 fragment；不要把密钥放命令行。

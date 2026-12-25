@@ -18,4 +18,4 @@ E2：临时独立 SQLite、实际 SQLModel/LocalVectorStore、3 维合成 Embedd
 | 请求快照 Observed Regression | AsyncClient等待期间修改messages/options/端点/模型/凭据，再恢复原输入重入 | 键与实际HTTP共用冻结快照；原输入不收到变更上下文响应，chat/stream均覆盖 | mutable_request_during_transport_not_wrong_key |
 | 回滚 Smoke | TTL到期、关闭开关、失败重解析后新Session读取 | 调用原后端、旧有效内容保留，不伪装新版本成功 | ttl_expiry_and_disable、failed_reparse_preserves_actual_old_read |
 
-运行：项目解释器 `python -m pytest -k cache`；精确入口验收 `python -m pytest tests/test_rag_019_acceptance.py tests/test_rag_cache_review.py tests/test_rag_cache.py -q`。实际结果、指纹和独立身份见 `docs/reviews/2026-10-11-RAG-019-verification.md` 与代码审查；关闭对账及剩余人工判断见实现说明。E3 原语测试只支撑内存/TTL边界，不替代必交付项 E2。
+运行：项目解释器 `python -m pytest -k cache`；精确入口验收 `python -m pytest tests/test_rag_019_acceptance.py tests/test_rag_cache_review.py tests/test_rag_cache.py -q`。实际结果以对应测试和缓存实现为准。E3 原语测试只支撑内存/TTL边界，不替代必交付项 E2。

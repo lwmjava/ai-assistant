@@ -39,7 +39,7 @@
 
 ## 已批准实施拆分与验收
 
-1. 数据与授权服务：模型/迁移、人工审批与审计、乐观版本冲突、同租户授权对象验证；记录失败边界及恢复演练。先批准具体 schema 与 allowed_paths。
+1. 数据与授权服务：模型/迁移、人工审批与审计、乐观版本冲突、同租户授权对象验证；记录失败边界及恢复演练。先批准具体 schema 与实施范围。
 2. 读链路接入：API/Agent、两种 scope、Milvus/显式 local、父块与核验全部复用受控授权；验证跨租户、管理员、停用、删除、旧版、缺失 ACL、伪造来源和后端错误。
 3. 派生上下文治理：摘要、会话快照和缓存来源依赖/撤销版本，覆盖失权、流中撤销、重试与取消；对接 RAG-040 既有摘要约束，不能另建旁路。
 4. 迁移与发布验收：隔离 fixture 和版本化 Adversarial/Observed Regression 案例覆盖 rag-036：未授权正文不得进入 selected、模型请求、引用或摘要；输出围栏只作为纵深保护。真实模型费用另获授权，确定性授权验收不依赖真实模型。最终提交须满足后端全量 CI、适用静态检查与平台门禁。
@@ -52,7 +52,7 @@
 
 ACL 更新接口必须提交 expected_revision，使用条件更新原子比较版本；冲突回滚整个事务，不先提交 grants。审批复用项目已有的可核验人工审批设施，不接受普通请求的 approved=true。授权状态与审计记录在同一事务落地；审计不保存正文或凭据。实施前先定位已有审批设施；若不能表达本租户文档 ACL 的审批，则停止该写入口并提交最小缺口，不新造审批系统。
 
-第一阶段 allowed_paths：app/models/rag.py、app/rag/access.py、app/rag/resource_acl.py、alembic/versions/（仅新迁移）、tests/test_rag_resource_acl.py、evals/resource_acl/、docs/adr/0024-resource-knowledge-permission.md、tasks.yaml。API、主检索链和缓存接线在后续卡内限定路径；第一阶段交付不宣称运行时已有 ACL 保护。
+第一阶段范围：app/models/rag.py、app/rag/access.py、app/rag/resource_acl.py、alembic/versions/（仅新迁移）、tests/test_rag_resource_acl.py、evals/resource_acl/、docs/adr/0024-resource-knowledge-permission.md。API、主检索链和缓存接线在后续阶段限定路径；第一阶段交付不宣称运行时已有 ACL 保护。
 
 基线：2026-10-31，codex/pagt-008，HEAD 3b0e322b0775bcc4e18f03eeb005570e251ebeef；已有 Agent 安全批次工作区修改保留。权限决定已批准，具体 schema 审批尚待完成。当前未执行迁移或业务代码变更。实施需从更新后的 develop 建立隔离分支，不能把现有其他任务修改带入交付；远程核对及分支操作在获具体实施规格批准后进行。
 
@@ -82,7 +82,7 @@ Windows；解释器 D:/DepTooL/anaconda3/envs/ai-assistant/python.exe；未提�
 
 允许同一管理员提出并确认 ACL 变更。实现文档专用确认提案，绑定 document_id、tenant_id、预期ACL版本、规范化visibility/grants及SHA256；确认有效期10分钟，过期、内容或版本变化必须重新提出。首次创建使用expected_revision=0，成功后为1。提案和确认均重新校验当前有效管理员与同租户主体；提出者失效、角色撤销或撤销版本改变也不执行旧提案。确认后直接在同一事务消费提案、条件更新ACL、替换授权并写入AuditLog，失败回滚，禁止无确认直接更新。允许不同有效同租户管理员确认，审计分别保存提出人和确认人。读取与管理能力仍分离。
 
-本阶段仅提供受控Service状态机，不新增公开API/Agent Tool/前端；后续HTTP入口必须从当前鉴权主体调用人工确认动作，不能接受Agent自批或客户端approved布尔值。审批记录不是通用HITL平台；在现有allowed_paths内新增专用模型与新迁移，旧OperationConfirmation语义保持。服务不自行commit，调用方必须在同一事务提交；使用savepoint确保失败不残留部分授权/消费记录。
+本阶段仅提供受控Service状态机，不新增公开API/Agent Tool/前端；后续HTTP入口必须从当前鉴权主体调用人工确认动作，不能接受Agent自批或客户端approved布尔值。审批记录不是通用HITL平台；新增专用模型与新迁移，旧OperationConfirmation语义保持。服务不自行commit，调用方必须在同一事务提交；使用savepoint确保失败不残留部分授权/消费记录。
 
 ## 人工确认实现与验证记录（后续证据，取代先前写入口阻断）
 
@@ -162,4 +162,4 @@ Linux探测：提升读取权限后wsl仅列出docker-desktop，Docker Linux引�
 
 已有章节摘要读取继承源文档 ACL 和版本绑定。旧后台生成任务不含持久化主体，ACL 模式下创建和执行均明确拒绝，避免管理权限代替读取权限；恢复生成须另行批准持久化主体方案，不悄悄绕过。缓存指纹增加同租户 ACL/grants，命中复核与前后快照防止撤销后复用；不使用缓存内容作为授权证明。
 
-新增正式反例 tests/test_rag_resource_acl_read_chain.py 覆盖三种后端、无主体、撤销、父块、引用、摘要与真实本地检索缓存复用。合成 Embedding 只证明链路，不声明真实质量。当前为未提交候选，最终专项/独立复核/CI与业务接受以 tasks.yaml 后续记录为准。回滚仅回退本次接线，保持关闭开关；不得把回滚后的旧共享模式称为 ACL 保护。
+新增正式反例 tests/test_rag_resource_acl_read_chain.py 覆盖三种后端、无主体、撤销、父块、引用、摘要与真实本地检索缓存复用。合成 Embedding 只证明链路，不声明真实质量。最终专项、独立复核、CI 与业务接受以代码、测试和运行证据为准。回滚仅回退本次接线，保持关闭开关；不得把回滚后的旧共享模式称为 ACL 保护。

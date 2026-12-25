@@ -6,7 +6,7 @@
 > 语料版本：`0.1.0`
 > 代码：`git 507d21f6e57b083dc34316a33ff52b81f448a640`
 > 命令：`python evals/semantic_rerank/run.py --mode smoke`
-> 工作目录：`E:\culture\SmartCustomerServiceSystem\ai-assistant`
+> 工作目录：仓库根目录
 > 嵌入：MockEmbeddingProvider / mock-embedding / 64 维
 > 向量库：local
 > 机器：Windows 11 AMD64，Python 3.12.0，CPU 12

@@ -2,7 +2,7 @@
 
 ``StateManager`` 包装一次执行的 ``AgentState``，负责可序列化子集的快照组装与恢复；
 **本模块不 import ``app.core.database``、不 import ``sqlmodel``、不 import ``app.models``**
-（遵守 AGENTS.md §5：agents 层不直接操作数据库）。持久化通过注入的
+（遵守 AGENTS.md §4：agents 层不直接操作数据库）。持久化通过注入的
 ``AgentStateStore`` Protocol 由服务层（持 Session）实现。
 
 快照只含 AgentState 的可序列化子集；``executed_tool_fingerprints`` 由 set 序列化为

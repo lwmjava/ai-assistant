@@ -16,6 +16,6 @@
 | CI | 严格YAML无重复键、独立job、Secrets仅official、禁止skip/fail-open、安全artifact路径 | 固定触发及接线可核对；实际GitHub运行另取E1 |
 | 探针 | 完美与route0.9基线分别造3类故障；损坏输入/错误CLI | 目标metric exit1才成功，不接受任意非零 |
 
-正式回归位于 tests/eval/test_agent_eval_runner.py、test_agent_gate.py、test_agent_gate_entry.py；独立入口探针 docs/reviews/pagt007_review_probe_20261013.py。合成报告/隔离transport只是 E2 工程机制，不作真实模型质量验收。新鲜真实 official 报告为 E1 本地模型证据；实际 CI run 仍需单独记录。
+正式回归位于 tests/eval/test_agent_eval_runner.py、test_agent_gate.py、test_agent_gate_entry.py。合成报告/隔离transport只是 E2 工程机制，不作真实模型质量验收。新鲜真实 official 报告为 E1 本地模型证据；实际 CI run 仍需单独记录。
 
 结果、命令、退出码与最终指纹见 implementation_pagt_007.md、closure_pagt_007_20261013.md 及独立审查报告；未执行项保持“未验证”，不能引用历史指标关闭卡。CLI reason codes / 版本 /报告构成门禁观测证据，不新增运行时 Agent Trace 或业务审计路径。

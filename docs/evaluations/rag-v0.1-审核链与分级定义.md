@@ -188,7 +188,7 @@ M4 去掉 VERSIONS.md 的权威基线声明 → 1 条失败。
 |---|---|
 | **High**：`GOLD_EVIDENCE_BASIS` 把 `review.notes` 也算作证据依据 —— 而降级理由正是 Agent 写进 `review.notes` 的，等于「Agent 自己写的说明」被当成人工证据，口径 C 空转 | 依据只看用例级 `notes`；三条降级用例的 `review.notes` 还原为原始人工记录原文，降级理由改放 `notes` + `downgrade_log`；新增断言禁止 `review.notes` 出现 `RAG-034` 字样 |
 | **Medium**：§4 的「8 组 / 6 组」与实际不符 | 复算后更正为 **9 组 / 9 组**，并写明「组数 ≠ 涉及证据条数」 |
-| **Medium**：`side_effect: documentation-only` 与实际改了数据不符 | 在 `tasks.yaml` 的 progress 里登记实际范围（数据降级 + 校验规则），未改状态枚举 |
+| **Medium**：`side_effect: documentation-only` 与实际改了数据不符 | 登记实际范围（数据降级 + 校验规则），未改状态枚举 |
 | Low：§4 数字口径、VERSIONS.md 哈希前提、两份基线差异归因、冻结基线未改动 | 逐条补写，见各节 |
 
 **冻结基线未改动**：`evals/reports/rag-v0.1-baseline-20260919.json` 与 `20261004.json`

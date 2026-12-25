@@ -6,7 +6,7 @@
 
 ## 背景与事实
 
-Agent 主链当前能跑，是因为工具调用内嵌在 `AgentPipeline` 的行动循环里，编排中间状态全部散在内存对象上（`app/agents/pipeline.py:222` 的 `AgentState` dataclass）与对话记录表（`messages`）里，没有独立的执行与状态边界。评审（`docs/reviews/2026-10-04-9域企业上线完整度评审.md` §2.2）点出缺独立 Tool Executor / State Manager / Repository 层；AGENTS.md §4 的 Brownfield 约束又禁止一次性重写调用链。PAGT-006 卡非目标：不做 Repository 独立层、不一次性重写 `AgentPipeline` 调用链、不改既有 4 个内置工具对外行为。
+Agent 主链当前能跑，是因为工具调用内嵌在 `AgentPipeline` 的行动循环里，编排中间状态全部散在内存对象上（`app/agents/pipeline.py:222` 的 `AgentState` dataclass）与对话记录表（`messages`）里，没有独立的执行与状态边界。当时评估点出缺独立 Tool Executor / State Manager / Repository 层；AGENTS.md §4 的 Brownfield 约束又禁止一次性重写调用链。PAGT-006 卡非目标：不做 Repository 独立层、不一次性重写 `AgentPipeline` 调用链、不改既有 4 个内置工具对外行为。
 
 经本次亲自读代码核对的事实（不以猜测代替）：
 
@@ -39,13 +39,13 @@ Agent 主链当前能跑，是因为工具调用内嵌在 `AgentPipeline` 的行
 
 **选项 A（选定）**：新增 `app/agents/state.py` 的 `StateManager`，持有并包装一次执行的 `AgentState`，暴露类型化的读写访问与快照组装（序列化子集）；持久化通过注入的协议接口调用 `app/services/agent_state_service.py`（服务层持有 Session）。管线构造函数可选接收 `StateManager`，未接收时维持现状直接就地改 `AgentState`。
 
-**选项 B（否决）**：StateManager 直接 import Session/engine 写库。违反 AGENTS.md §5「agents 不得直接操作数据库」。
+**选项 B（否决）**：StateManager 直接 import Session/engine 写库。违反 AGENTS.md §4「agents 不得直接操作数据库」。
 
 **选项 C（否决）**：不引入 StateManager，只把 checkpoint 逻辑塞进 ChatService。编排状态边界仍散落在服务层，状态读写与管线循环耦合，下一轮工具扩展时再次成为拆债对象。
 
 决定要点：
 
-- `StateManager` 不 import `app.core.database`、不 import `sqlmodel`；持久化依赖以 Protocol 注入（`AgentStateStore`：`save_checkpoint(state)` / `load_active(conversation_id, message_id)` / `discard(...)`），由 `app/services/agent_state_service.py` 实现（该层可放 `app/services/`，在卡 allowed_paths 内）。
+- `StateManager` 不 import `app.core.database`、不 import `sqlmodel`；持久化依赖以 Protocol 注入（`AgentStateStore`：`save_checkpoint(state)` / `load_active(conversation_id, message_id)` / `discard(...)`），由 `app/services/agent_state_service.py` 实现。
 - 与 `AgentState` 关系：StateManager 拥有/包装它；管线中计划、已用工具指纹集、预算轮次、续跑状态的读写统一经 StateManager；`executed_tool_fingerprints`（set）序列化时排序为列表。
 - 流式兼容：checkpoint 仅在阶段边界写，不逐 token、不逐 LLM 阶段写；`AgentEvent` 契约不新增类型。
 
@@ -96,14 +96,14 @@ AGENT_STATE_CHECKPOINT_TOOL_ROUND: bool = True
 
 ## 范围扩展点（待用户决策）
 
-本卡 `allowed_paths` 为 `app/agents/`、`app/services/`、`app/core/`、`tests/`、`docs/`、`tasks.yaml`。但上述决定落到代码时必然触及：
+上述决定落到代码时必然触及：
 
-1. **`app/models/agent_state.py`（新表模型）及 `app/models/__init__.py` 注册、`app/core/database.py:init_db` 的模型 import**——`app/models/` 不在 allowed_paths 内（init_db 在 `app/core/` 内，可改；模型文件本体不可改）。
-2. **如需要 alembic 版本化迁移脚本**：`alembic/versions/<rev>_agent_run_states.py`——`alembic/` 不在 allowed_paths 内。说明：开发/测试库经 `create_all` 即可幂等建表；版本化脚本是生产库路径的配套，是否必须待实施时按迁移机制核对（对齐 `migration.py` 的 create_all→auto_migrate 顺序）。
+1. **`app/models/agent_state.py`（新表模型）及 `app/models/__init__.py` 注册、`app/core/database.py:init_db` 的模型 import**。
+2. **如需要 alembic 版本化迁移脚本**：`alembic/versions/<rev>_agent_run_states.py`。说明：开发/测试库经 `create_all` 即可幂等建表；版本化脚本是生产库路径的配套，是否必须待实施时按迁移机制核对（对齐 `migration.py` 的 create_all→auto_migrate 顺序）。
 
 替代评估过「复用现有表/列」（见决定 3 选项 B），结论是语义不符、影响面更大，因此仍选新表。
 
-**待用户决策事项**：是否批准将 PAGT-006 的 `allowed_paths` 扩展至 `app/models/`（及视需要 `alembic/versions/`）。未获批准前，本 ADR 只落文本，不实施建表代码；实施计划落盘时将此扩展作为前置条件写明。
+新表落在 `app/models/`；生产库如需版本化迁移，再补 `alembic/versions/` 脚本。
 
 ## 后果与兼容
 
@@ -126,8 +126,8 @@ AGENT_STATE_CHECKPOINT_TOOL_ROUND: bool = True
 - 证据级别要求 E2（隔离 SQLite 测试库 `data/test_ai_assistant.db` + 真实代码），不单靠 Mock。
 - Executor：JSON Schema 校验结论入审计；超时包裹生效；幂等工具注入瞬时失败时按 `max_retries` 重试、非幂等不重试；RBAC 拒绝路径与审计写入与现状一致；脱敏参数不出现在快照。
 - 状态：工具轮 checkpoint 落库、终态落库；提交后用**新会话/新 Session** 从隔离库读回断言（不以同一对象保有值证明持久化）；损坏快照降级全新 run 且旧行不被改写；过期快照忽略；跨租户不可见；快照不含密钥的守门测试。
-- 主链回归：`pytest -k "agent or tool or chat"`、4 个内置工具观测文本 golden 回归、`ruff check .` 与 `mypy app/`（用 `D:\DepTooL\anaconda3\envs\ai-assistant\Scripts` 解释器）。
-- 失败边界反例（对齐 task-card-delivery 失败边界清单）：执行层超时、重试耗尽、校验非法参数、越权调用、快照损坏/过期、并发写冲突、租户绑定不一致。
+- 主链回归：`pytest -k "agent or tool or chat"`、4 个内置工具观测文本 golden 回归、`ruff check .` 与 `mypy app/`（使用已安装项目依赖的解释器）。
+- 失败边界反例：执行层超时、重试耗尽、校验非法参数、越权调用、快照损坏/过期、并发写冲突、租户绑定不一致。
 
 ## 回滚
 
@@ -139,7 +139,7 @@ AGENT_STATE_CHECKPOINT_TOOL_ROUND: bool = True
 
 用户授权修复代码评审发现的问题。运行快照必须在观测、代码结果、调用指纹和已用轮次全部更新后提交；轮次与剩余预算属于同一次执行，恢复不得重置。快照类型验证先于修改内存状态，读故障不能击穿普通对话；所有成功/失败出口统一写终态，取消保持活动状态。过期快照通过服务层有界清理执行，不把 expires_at 标记当作实际留存清理。
 
-用户已批准可选 resume_message_id 方案及 API/main/根文档/OpenAPI 范围扩展，具体计划见 `../plans/plan_pagt_006_review_fixes_20261013.md`。现有请求向后兼容；恢复必须同时验证原用户/租户/会话/消息、原消息内容与有效活动快照，不新增用户消息、不重复扣配额。新 SSE message 事件与非流式 message_id 字段供识别原消息；运行快照恢复仅走自研管线，重复执行同一消息在进程内互斥，锁在正常/异常/取消出口释放。
+用户已批准可选 resume_message_id 方案及 API/main/根文档/OpenAPI 范围扩展。现有请求向后兼容；恢复必须同时验证原用户/租户/会话/消息、原消息内容与有效活动快照，不新增用户消息、不重复扣配额。新 SSE message 事件与非流式 message_id 字段供识别原消息；运行快照恢复仅走自研管线，重复执行同一消息在进程内互斥，锁在正常/异常/取消出口释放。
 
 常规恢复读失败按全新状态降级，显式恢复请求无法证明快照可用时返回拒绝，不自动重做副作用。默认持久化路径按同次执行累计工具预算；未注入 store 的旧 QualityGate 每循环预算语义保持。过期清理在启动时运行一批，此后每 60 秒一批（各至多 100 行），停止时等待正在进行的清理线程退出。只有快照被删除，不触碰历史消息或其他业务表。
 

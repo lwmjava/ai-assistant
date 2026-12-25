@@ -18,7 +18,7 @@ ADR-0006：[保守清洗与到期删除补偿](0006-rag-cleaning-and-retention-c
 | ADR-0006 | [0006-rag-cleaning-and-retention-compensation.md](0006-rag-cleaning-and-retention-compensation.md) | Accepted | 保守清洗、原始快照和到期清理补偿 | `RAG-014` |
 | ADR-0007 | [0007-rag-source-verification-permission.md](0007-rag-source-verification-permission.md) | Accepted | 有权命中块只读核验，不扩大整文件下载/管理权；功能仍 Planned | `RAG-027` |
 | ADR-0008 | [0008-embedding-index-identity-and-switching.md](0008-embedding-index-identity-and-switching.md) | Accepted | 索引身份、准备后切换、旧索引回退；实际重要数据重建另授权 | `RAG-032` |
-| ADR-0010 | [0010-agent-runtime-state-boundary.md](0010-agent-runtime-state-boundary.md) | Accepted | 独立 Tool Executor（校验/超时/有限重试/审计/结果归一化）+ StateManager 包装 AgentState；新表 `agent_run_states` 持久化 checkpoint；新表位置在 `app/models/`、待扩展 allowed_paths 批准 | `PAGT-006` |
+| ADR-0010 | [0010-agent-runtime-state-boundary.md](0010-agent-runtime-state-boundary.md) | Accepted | 独立 Tool Executor（校验/超时/有限重试/审计/结果归一化）+ StateManager 包装 AgentState；新表 `agent_run_states` 持久化 checkpoint；新表位置在 `app/models/` | `PAGT-006` |
 | ADR-0011 | [0011-structured-sequential-agent-plan.md](0011-structured-sequential-agent-plan.md) | Accepted | 固定顺序 Plan v1、显式前向执行依赖、逐步状态与恢复；旧文本显式回滚。自动证据不等于人工业务验收 | `PAGT-004` |
 
 权限过滤与生效日期过滤实现在 `RAG-006`。默认切换的最新批准与实际状态见ADR-0002第11节及VDB三卡验收；不以历史阶段表述覆盖当前源码。  
@@ -68,7 +68,7 @@ ADR-0017：[工作流执行超时与协作取消](0017-workflow-execution-cancel
 
 ## 非目标
 
-- 不把 `docs/plans/` 中的历史方案当成已批准 ADR。
+- 不把历史实施方案当成已批准 ADR。
 - 不把 Proposed 草稿当成已交付能力。
 
 ADR-0018：[工作流单进程准入与周期幂等](0018-workflow-concurrency-idempotency.md)，Accepted，2026-10-20；用户批准共享容量、周期消费语义及最小扩围，批准不代表已实现。

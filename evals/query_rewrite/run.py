@@ -145,7 +145,7 @@ def render_markdown(comparison: dict[str, Any]) -> str:
             f"`{comparison['embedding_model']}` / {comparison['embedding_dim']} 维"
         ),
         f"- 代码：`{comparison['git_commit']}`；命令：`{comparison['command']}`",
-        "- 进入条件（已落盘）：任一切片 Recall@5 跌破 0.90 即实施。AGENTS.md §14 仍写 overall 口径，本卡未改该文件。",
+        "- 进入条件（已落盘）：任一切片 Recall@5 跌破 0.90 即实施。",
         (
             "- 官方决策配置：进程内 RAG_EFFECTIVE_DATE_FILTER="
             f"{'true' if comparison.get('effective_date_filter_for_decision') else 'false'}"

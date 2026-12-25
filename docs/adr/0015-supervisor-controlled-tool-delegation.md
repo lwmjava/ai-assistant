@@ -1,6 +1,6 @@
 # ADR-0015：Supervisor 研究节点受控委派工具行动
 
-状态：**Accepted**，2026-10-19。User explicitly approved this plan, allowed_paths and ADR-0015 on 2026-10-19.
+状态：**Accepted**，2026-10-19。
 
 ## 背景和事实
 

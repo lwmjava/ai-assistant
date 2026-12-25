@@ -1,6 +1,6 @@
 # 隔离备份恢复演练记录
 
-日期：2026-11-11（Asia/Shanghai）。工作区：`E:\culture\SmartCustomerServiceSystem\ai-assistant-nfr010`，解释器为 conda 环境 `ai-assistant`。本次只使用一次性容器和卷，没有启动或删除已有的 `ai-assistant_*`、`nfr003-*`、`rag015-*` 资源，也没有对生产数据或仓库 `data/knowledge` 做恢复。口令与连接串未写入本记录。
+日期：2026-11-11（Asia/Shanghai）。工作区：仓库根目录，解释器为 conda 环境 `ai-assistant`。本次只使用一次性容器和卷，没有启动或删除已有的 `ai-assistant_*`、`nfr003-*`、`rag015-*` 资源，也没有对生产数据或仓库 `data/knowledge` 做恢复。口令与连接串未写入本记录。
 
 ## 命令与环境
 

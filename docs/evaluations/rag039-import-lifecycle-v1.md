@@ -12,7 +12,7 @@
 | lifecycle-v1/rollback | 重解析6类失败、新版失败后search与retry | 原块/计划/snapshot保留、真实旧检索可用 | reparse_failure_safety、acceptance |
 | lifecycle-v1/quota-batch-log | 配额URL并发、部分批次、故障日志 | 无跨await写锁；最终计数持久；日志不含正文 | acceptance、log_minimization导入例 |
 
-上述业务用例使用真实代码、隔离SQLite/源文件/合成provider，证据E2。配置helper为E3补充，不能单独证明业务交付。源码最终SHA256、实际红绿结果及独立执行身份在 `docs/reviews/2026-10-10-RAG-039独立验收.md` 和入口独立审查；首次交付时的总体命令及历史基线失败在实现说明。2026-10-10用户授权QA-005后续整改已闭合该批失败/跳过/Ruff错误，最终完整1364通过、0失败、0跳过；当前结果见implementation_qa_005_followup_20261010.md。指标为确定性状态/计数/唯一性/实际并发峰值，不提供未经真实模型测量的质量、延迟或费用数字。人工业务验收仍未执行。
+上述业务用例使用真实代码、隔离SQLite/源文件/合成provider，证据E2。配置helper为E3补充，不能单独证明业务交付。源码指纹、红绿结果和独立执行以当时验收记录为准。2026-10-10 后续整改已闭合该批失败/跳过/Ruff 错误，最终完整 1364 通过、0 失败、0 跳过。指标为确定性状态/计数/唯一性/实际并发峰值，不提供未经真实模型测量的质量、延迟或费用数字。人工业务验收仍未执行。
 
 ## lifecycle-v1/batch-recovery-f03 补充
 
@@ -28,15 +28,15 @@
 | 活跃执行/新进程 | 活跃await期间恢复；全终态stale batch新Python进程恢复 | active不重置；新进程batch恢复无任务重放 |
 | 数值/查询幂等 | 负数/SQLite整型边界计数、重复恢复、多批次 | 实际计数校正；极大声明不缩；单GROUP BY查询，无逐batch查询；重复恢复无UPDATE |
 
-证据E2：真实应用函数+隔离数据库/源+合成Embedding；不证明检索质量/付费模型/Milvus或生产重启。计划、实际命令/结果、最终指纹与独立复审见本轮实现说明及docs/reviews，旧全仓1364通过不替代新增F03验证。
+证据E2：真实应用函数+隔离数据库/源+合成Embedding；不证明检索质量/付费模型/Milvus或生产重启。旧全仓1364通过不替代新增F03验证。
 
 
 ## Observed Regression：深度审查F07/F04/F05/F06
 
 来源2026-10-10独立真实隔离探针，正式实现回归 tests/test_rag_039_deep_review_regressions.py；均E2 SQLite/临时原文/合成Embedding，非Gold/生产检索质量。场景顺序：未授权同tenant/source同异内容候选明确失败且owner实际list/search/current/块保持，tenant/uploader、file/URL、合法管理员去重/升级对照；构建部分child声明total不缩、commitFalse不提前持久、缺/错tenant/user的batch创建拒绝、错主体不聚合、空batch不成功；真实softdelete后新同源file/URL导入必须成功可search，旧删除状态不恢复；真实success commit后ack OSError/Cancelled不反写失败或重复发布，持久job/doc合法证据核对、提交前失败正常failed及合法retry，管理员旧marker可认可，非法tenant/source/hash/deleted/owner/currentmarker拒绝。
 
-无效原job marker拒绝、非current合法发布receipt、F01/F03、取消/recovery/配额/新Python进程仍由原正式回归覆盖，不能因本轮成功证据分支失效。旧active-child测试同created_at误选已用实际running唯一ID保持原断言修正，时间相同/UUID排序证据见修复计划。最终命令、结果和指纹见主Agent实施说明及独立复审；本轮技术通过不替代人工验收。
+无效原job marker拒绝、非current合法发布receipt、F01/F03、取消/recovery/配额/新Python进程仍由原正式回归覆盖，不能因本轮成功证据分支失效。旧active-child测试同created_at误选已用实际running唯一ID保持原断言修正。本轮技术通过不替代人工验收。
 
 ## 后续授权业务操作验收
 
-2026-10-10用户明确授权独立Agent代行人工操作验收；rag039_business_acceptance自构6组真实HTTP/领域场景、新Session和两次fresh Python进程，连同前置02410例16passed；亲自补验当前039/URL/线程/取消/管理员69passed，最终85passed/0skipped/exit0，原卡必交付当前E2通过，任务done。报告docs/reviews/2026-10-10-RAG-039独立业务操作验收.md记录原始操作、命令/实际日志及相同源码指纹。仅生命周期/权限/持久结果，不证明真实模型质量或生产启用；原人工待验语句为授权前历史。
+2026-10-10用户明确授权独立Agent代行人工操作验收；rag039_business_acceptance自构6组真实HTTP/领域场景、新Session和两次fresh Python进程，连同前置02410例16passed；亲自补验当前039/URL/线程/取消/管理员69passed，最终85passed/0skipped/exit0，原卡必交付当前E2通过，任务done。仅生命周期/权限/持久结果，不证明真实模型质量或生产启用；原人工待验语句为授权前历史。

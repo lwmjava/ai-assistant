@@ -6,7 +6,7 @@
 > 语料版本：`0.1.0`
 > 代码：`2d3e23c8fa7127ccc2d7dd10d24a40a64fe86181`
 > 命令：`python scripts/run_rag_baseline.py --mode official --rerank lexical`
-> 工作目录：`E:\culture\SmartCustomerServiceSystem\ai-assistant`
+> 工作目录：仓库根目录
 > 嵌入：OpenAICompatibleEmbeddingProvider / text-embedding-v3 / 1024 维
 > 向量库：local
 > 机器：Windows 11 AMD64，Python 3.12.0，CPU 12

@@ -298,7 +298,7 @@ def render_markdown(comparison: dict[str, Any]) -> str:
         f"> 语料版本：`{comparison['corpus_version']}`",
         f"> 代码：`{comparison['git_commit']}`",
         f"> 命令：`{comparison['command']}`",
-        f"> 工作目录：`{comparison['working_directory']}`",
+        "> 工作目录：仓库根目录",
         (
             f"> 嵌入：{comparison['embedding_provider']} / {comparison['embedding_model']} / "
             f"{comparison['embedding_dim']} 维"

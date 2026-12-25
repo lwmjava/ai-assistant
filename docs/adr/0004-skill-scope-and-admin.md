@@ -20,7 +20,7 @@
 | 现有技能在进程内单例里，不区分租户 | `app/agents/skills/manager.py` |
 | 系统管理员角色的定义是跨租户 | `app/core/security.py` 的 `Role.SYSTEM_ADMIN` |
 | 知识库跨租户仍禁止 | ADR-0001 |
-| 技能市场页面、定价和安装尚未实现 | `docs/plans/plan_d2.md` 非目标 |
+| 技能市场页面、定价和安装尚未实现 | 当前非目标 |
 
 ## 3. 选项
 

@@ -6,7 +6,7 @@
 - 改写：确定性扩展，不调用聊天模型；生产路径默认关闭，可用 `RAG_QUERY_REWRITE_ENABLED=true` 开启
 - Embedding：`MockEmbeddingProvider` / `mock-embedding` / 64 维
 - 代码：`git 7d6b761bdbfc03e5d2d3abbfcf4085eb15bb4d67`；命令：`python evals/query_rewrite/run.py --mode smoke`
-- 进入条件（已落盘）：任一切片 Recall@5 跌破 0.90 即实施。AGENTS.md §14 仍写 overall 口径，本卡未改该文件。
+- 进入条件（已落盘）：任一切片 Recall@5 跌破 0.90 即实施。
 
 ## 冻结配置下的单变量结果（RAG_EFFECTIVE_DATE_FILTER=false）
 

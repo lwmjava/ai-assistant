@@ -6,7 +6,7 @@
 
 ChatService 两入口在路由及管线 preflight 决策前构造 RAGService；该服务构造函数会调用 Embedding、VectorStore 和 backend 工厂。RAG-044 只将索引核验移至真正检索，不能防止其余工厂故障阻断不需要检索的请求。默认 self full、fast RAG、Supervisor 的当前检索策略和 tenant/uploader 读域不得被本次性能/可用性调整改写。
 
-AGENTS.md §4/§12 要求改变 Harness/RAG 边界先有批准决定，原卡也要求实施前明确 allowed_paths 与必要 ADR。ADR-0010/0012 分别批准工具/状态与SSE执行所有权，没有决定本次检索依赖生命周期。
+AGENTS.md §4/§12 要求改变 Harness/RAG 边界先有批准决定。ADR-0010/0012 分别批准工具/状态与SSE执行所有权，没有决定本次检索依赖生命周期。
 
 ## 选项
 
@@ -33,10 +33,10 @@ AGENTS.md §4/§12 要求改变 Harness/RAG 边界先有批准决定，原卡也
 
 ## 实施范围、验证和回滚
 
-具体拟申请路径及逐条验收见 [实施计划](../plans/plan_v1c_001_20261018.md)。批准后再登记原卡 allowed_paths 并补有效红测试，最小实现。真实 Service/API+隔离SQLite+合成provider覆盖 chat/stream、self preflight/full、fast三路、Supervisor、恢复/附件/重新生成、缓存/预算和调用用途。真实检索覆盖租户、父块、索引身份、来源、四种终态；不以Mock证明质量。
+批准后补有效红测试，最小实现。真实 Service/API+隔离SQLite+合成provider覆盖 chat/stream、self preflight/full、fast三路、Supervisor、恢复/附件/重新生成、缓存/预算和调用用途。真实检索覆盖租户、父块、索引身份、来源、四种终态；不以Mock证明质量。
 
 最终执行后端全量pytest、Ruff/mypy、独立入口级反例审查和最终人工审核；必要CI/人工接受缺失不done。回滚同时恢复ChatService与钩子，回到原eager构造；无数据迁移或删除，不操作重要索引。
 
 ## 批准记录
 
-2026-10-18：主 Agent 提交完整实施计划、本 ADR 和具体 allowed_paths，并明确请求批准后继续；用户回复“按实施计划开始实现”。据此批准上述决定和范围，已登记 tasks.yaml。Git提交、推送、生产启用及真实数据/费用仍须相应授权。
+2026-10-18：批准上述决定和范围。Git提交、推送、生产启用及真实数据/费用仍须相应授权。

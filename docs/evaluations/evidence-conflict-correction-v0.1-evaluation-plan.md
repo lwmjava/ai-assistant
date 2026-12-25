@@ -25,7 +25,7 @@
 
 ## 4. 指标与门槛
 
-见 `docs/plans/plan_evidence_conflict_correction_20261111.md` 第 4 节。对照是基线直出，处理是验证加至多一次纠错。目标错误相对已授权当前事实计算；预算耗尽和取消可以留下未修复的目标错误，但必须停止调用。
+对照是基线直出，处理是验证加至多一次纠错。目标错误相对已授权当前事实计算；预算耗尽和取消可以留下未修复的目标错误，但必须停止调用。
 
 ## 5. 执行配置
 
@@ -33,8 +33,8 @@
 - 命令：
 
 ```powershell
-D:\DepTooL\anaconda3\envs\ai-assistant\python.exe -m pytest tests/eval/test_evidence_conflict.py -q
-D:\DepTooL\anaconda3\envs\ai-assistant\python.exe evals/evidence_conflict/run.py --mode mock --write
+python -m pytest tests/eval/test_evidence_conflict.py -q
+python evals/evidence_conflict/run.py --mode mock --write
 ```
 
 - `--mode` 不是 `mock` 时必须退出且不写报告。

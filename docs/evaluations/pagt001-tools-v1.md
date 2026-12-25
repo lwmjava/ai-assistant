@@ -19,4 +19,4 @@
 | R02 异常回显 | 新工具 unexpected exception 含合成秘密/路径 | 日志和观测只含安全错误类型/提示 | integration 意外异常 |
 | R03 编码协商 | 请求头与异常压缩响应 | 明确 identity，异常压缩被拒且上限仍有效 | tools 协议头与压缩边界 |
 
-命令、最终结果、源指纹、独立审查与人工业务验收状态在 `docs/plans/implementation_pagt_001.md` 和 `docs/reviews/2026-10-11-PAGT-001-*.md` 记录。不能用 E3 数量替代 S01–S04 的 E2 证据。
+命令与结果以对应工具测试为准。不能用 E3 数量替代 S01–S04 的 E2 证据。

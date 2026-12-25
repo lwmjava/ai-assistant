@@ -6,8 +6,7 @@
 > 任务完成不等于该行标成 `Implemented`。发布门禁结论是未达到发布合格。
 > 状态术语：`Implemented` / `Partial` / `Planned` / `Deferred` / `Deprecated`  
 > 当前事实入口：`AGENTS.md`  
-> TARGET 愿景：`docs/product/项目产品需求方案.md` §3.1  
-> 历史设计（不可当现状）：`docs/product/项目设计方案.md`
+> TARGET 愿景：`docs/product/项目产品需求方案.md` §3.1
 
 本文只记录**当前代码、配置和测试能证明的能力**。TARGET 愿景不得从本表删除；未证明项不得标 `Implemented`。
 
@@ -91,8 +90,8 @@
 | 竞品表写「LangGraph 五阶段」 | 默认 `AgentPipeline` | PRD 竞品表改为当前/目标分列 |
 | 竞品表写「混合检索 + 4 重排」 | 仅 RRF，无独立 Reranker | 标 `Planned` |
 | OS 矩阵写「RAG = Milvus 单机」 | 默认已于 2026-10-21 改为 `milvus`；正式目标为 Milvus（ADR-0002） | 本表第 3 节与 README 已同步为默认 Milvus；实现闭环前不得写生产已用 Milvus |
-| 设计方案写 `app/graphs/`、`reranker.py`、Chroma | 真实目录 `app/agents/`、`app/rag/vectorstore/` | 设计方案标为历史稿 |
-| 设计方案写 `src/ai_assistant/` | 真实目录 `app/` | 同上 |
+| 旧设计稿写 `app/graphs/`、`reranker.py`、Chroma | 真实目录 `app/agents/`、`app/rag/vectorstore/` | 不得把旧路径当作当前实现 |
+| 旧设计稿写 `src/ai_assistant/` | 真实目录 `app/` | 同上 |
 | 宣称 Recall/MRR/NDCG 已有 | 已有 v0.1 检索基线，语料很小 | 可引用分数但必须带有效性限制 |
 | 交付计划与拆分文首曾写 80% 未达到、五条未执行、B3–D4 尚未实现 | 2026-09-29 起 16/16；五条脚本通过，默认仍 local；2026-10-02 起第 17–20 项任务卡 done | 2026-10-02 已改仍被当作当前事实的段落。点状实现说明保留当时结果 |
 

@@ -4,7 +4,7 @@
   "finished_at": "2026-11-12 01:54:26 (Asia/Shanghai)",
   "timezone": "Asia/Shanghai",
   "machine": {
-    "hostname": "DESKTOP-NSMV8MF",
+    "hostname": "local",
     "os": "Windows 11",
     "processor": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
     "logical_processors": 12,

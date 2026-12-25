@@ -4,7 +4,7 @@
 
 | 路径 | 用途 |
 |---|---|
-| [`product/`](product/) | 产品需求、当前能力矩阵与历史设计稿 |
+| [`product/`](product/) | 产品需求与当前能力矩阵 |
 | [`architecture/`](architecture/) | 目标架构图 |
 | [`adr/`](adr/) | 已批准的架构决策 |
 | [`governance/`](governance/) | Harness 治理与类型检查约定 |

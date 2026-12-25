@@ -9,7 +9,7 @@
 
 | 项 | 值 |
 |---|---|
-| 主机 | DESKTOP-NSMV8MF |
+| 主机 | 本地开发机 |
 | 操作系统 | Windows 11 |
 | 处理器 | Intel64 Family 6 Model 158 Stepping 10, GenuineIntel |
 | 物理核 / 逻辑核 | 6 / 12 |
